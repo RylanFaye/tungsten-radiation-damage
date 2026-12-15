@@ -20,13 +20,13 @@ Target energies for target atom =  W
 ====================================================================
 Depth Range of Tabulated Data=  000000.E+00  -  120000.E-02  Angstroms
 ====================================================================
-Total Ions calculated =  002000
-Average Range         =   44797.E-02 Angstroms
-Average Straggling    =   21665.E-02 Angstroms
-Average Vacancy/Ion   =   17423.E-01
+Total Ions calculated =  005000
+Average Range         =   44840.E-02 Angstroms
+Average Straggling    =   21561.E-02 Angstroms
+Average Vacancy/Ion   =   17424.E-01
 ====================================================================
-Total Backscattered Ions=  7 
-Total Transmitted Ions  =  2 
+Total Backscattered Ions=  24 
+Total Transmitted Ions  =  5 
 ====================================================================
 See files SRIM Outputs\*.txt for tables :
    TDATA.txt    -- Details of the calculation.
