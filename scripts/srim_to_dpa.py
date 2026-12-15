@@ -31,9 +31,9 @@ import csv
 import matplotlib.pyplot as plt
 
 # =============================== CONFIG =====================================
-RUN_DIR = Path("data/He_10keV_Ed90")   # folder holding the SRIM .txt files
+RUN_DIR = Path("data/W_600keV_Ed90")   # folder holding the SRIM .txt files
 FLUENCE = 1e16                          # ions per cm^2 (pick what your lab uses)
-ION_NAME = "He"                         # just for labels
+ION_NAME = "W"                         # just for labels
 
 # Layers from the surface inward, matching your SRIM target exactly.
 #   thickness_A : layer thickness in Angstrom
