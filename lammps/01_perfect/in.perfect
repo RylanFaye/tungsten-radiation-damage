@@ -1,0 +1,25 @@
+# Step 1: perfect bcc W crystal -- check lattice constant and cohesive energy
+units           metal
+boundary        p p p
+atom_style      atomic
+
+lattice         bcc 3.165
+region          box block 0 10 0 10 0 10
+create_box      1 box
+create_atoms    1 box
+
+pair_style      eam/alloy
+pair_coeff      * * W_zhou.eam.alloy W
+
+thermo          10
+thermo_style    custom step pe lx press
+
+fix             relax all box/relax iso 0.0
+min_style       cg
+minimize        1e-12 1e-12 1000 10000
+
+variable        a     equal lx/10
+variable        ecoh  equal pe/atoms
+print           "RESULT  atoms = $(atoms)"
+print           "RESULT  lattice constant a = $(v_a:%.4f) Angstrom   (experiment 3.165)"
+print           "RESULT  cohesive energy    = $(v_ecoh:%.4f) eV/atom (experiment -8.90)"
