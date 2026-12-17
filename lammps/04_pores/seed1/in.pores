@@ -1,0 +1,89 @@
+# Step 4: one collision cascade next to a nanopore in W ("bulk with pores" model)
+# Same as in.cascade, but a spherical pore is cut out of the box center.
+# The box is periodic, so this is really a regular array of pores
+# (pore spacing = box size). Ligament between pores = box size - pore diameter.
+# ---------------- settings you can change ----------------
+variable  N      index 28        # box size in unit cells (N x N x N) = pore spacing
+variable  Rp     index 2.0       # pore radius in nm
+variable  gap    index 1.0       # distance from pore surface to the PKA, nm
+variable  Epka   index 2000      # PKA energy in eV
+variable  T0     index 300       # temperature in K
+variable  tend   index 15.0      # how long to follow the cascade, ps
+variable  seed   index 12345     # random seed (change for a new run)
+# ----------------------------------------------------------
+units           metal
+boundary        p p p
+atom_style      atomic
+
+lattice         bcc 3.1648
+region          box block 0 ${N} 0 ${N} 0 ${N}
+create_box      1 box
+create_atoms    1 box
+mass            1 183.84
+
+# ---- cut the pore: delete every atom within Rp of the box center ----
+variable        c equal ${N}*3.1648/2
+variable        rpA equal ${Rp}*10
+region          pore sphere ${c} ${c} ${c} ${rpA} units box
+delete_atoms    region pore
+
+# EAM for normal bonding + ZBL (the SRIM-style universal repulsion) for close hits.
+# ZBL switches on below 2.0 A and is zero beyond 2.2 A, so it does not touch
+# the crystal at equilibrium (nearest neighbor distance = 2.74 A).
+pair_style      hybrid/overlay eam/alloy zbl 2.0 2.2
+pair_coeff      * * eam/alloy W_zhou.eam.alloy W
+pair_coeff      1 1 zbl 74 74
+
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+
+# ---- thermostat only a 2-cell shell at the box edge (absorbs the heat) ----
+variable        lo equal 2
+variable        hi equal ${N}-2
+region          inner block ${lo} ${hi} ${lo} ${hi} ${lo} ${hi}
+group           inner region inner
+group           border subtract all inner
+
+# let the new pore surface relax before heating
+min_style       cg
+minimize        1e-10 1e-10 1000 10000
+
+# ---- equilibrate at T0 ----
+velocity        all create $(2*v_T0) ${seed} mom yes rot yes dist gaussian
+fix             nve all nve
+fix             bath border langevin ${T0} ${T0} 0.1 ${seed}
+timestep        0.002
+thermo          500
+thermo_style    custom step time temp pe dt
+run             2500
+
+# reference snapshot BEFORE the cascade (OVITO uses it for Wigner-Seitz)
+write_dump      all custom ref.dump id type x y z modify sort id
+
+# ---- launch the PKA: atom at distance gap from the pore surface (+x side), direction [1 3 5] ----
+variable        px equal ${c}+(${Rp}+${gap})*10
+variable        d2 atom (x-${px})^2+(y-${c})^2+(z-${c})^2
+compute         dmin all reduce min v_d2
+run             0
+variable        dminval equal c_dmin
+variable        isPKA atom "v_d2 <= v_dminval + 1e-6"
+group           pka variable isPKA
+# speed from E = 1/2 m v^2 in LAMMPS metal units (A/ps)
+variable        vmag equal sqrt(2*${Epka}/(183.84*1.0364269e-4))
+variable        vx equal v_vmag*1/sqrt(35)
+variable        vy equal v_vmag*3/sqrt(35)
+variable        vz equal v_vmag*5/sqrt(35)
+velocity        pka set ${vx} ${vy} ${vz} units box
+print           "RESULT  pore radius ${Rp} nm, gap ${gap} nm, atoms $(atoms), PKA atoms: $(count(pka))  speed $(v_vmag:%.1f) A/ps  energy ${Epka} eV"
+
+# ---- follow the cascade with an adaptive timestep ----
+reset_timestep  0
+fix             dt all dt/reset 10 1.0e-5 0.002 0.05 units box
+variable        t equal time
+fix             stop all halt 50 v_t > ${tend} error continue
+thermo          200
+dump            movie all custom 500 cascade.dump id type x y z
+dump_modify     movie sort id
+run             500000
+write_dump      all custom final.dump id type x y z modify sort id
+print           "RESULT  finished at t = $(time:%.2f) ps,  T = $(temp:%.0f) K"

@@ -1,0 +1,12 @@
+system,seed,folder,vac_core,int_core,vac_surface,int_surface,atoms
+bulk,1,lammps/02_cascade,5,5,0,0,27648
+bulk,2,lammps/02_cascade/seed2,2,2,0,0,27648
+bulk,3,lammps/02_cascade/seed3,4,4,0,0,27648
+bulk,4,lammps/02_cascade/seed4,3,3,0,0,27648
+bulk,5,lammps/02_cascade/seed5,2,2,0,0,27648
+wire D=10 nm,1,lammps/03_nanowire/D10nm,3,3,1,1,62600
+wire D=4 nm,1,lammps/03_nanowire/D4nm,8,0,12,20,9640
+wire D=6 nm,1,lammps/03_nanowire/D6nm,4,2,5,7,22440
+pores,1,lammps/04_pores/seed1,5,0,3,8,41819
+pores,2,lammps/04_pores/seed2,9,1,2,10,41819
+pores,3,lammps/04_pores/seed3,6,1,3,8,41819
