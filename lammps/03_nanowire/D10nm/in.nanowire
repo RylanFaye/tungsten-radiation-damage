@@ -1,0 +1,81 @@
+# Step 3: one collision cascade in a W nanowire (a model "ligament")
+# Same potential, PKA, and settings as in.cascade so bulk vs. wire is a fair comparison.
+# ---------------- settings you can change ----------------
+variable  D      index 5.0       # wire diameter in nm
+variable  Lz     index 40        # wire length in unit cells (along z, periodic)
+variable  Epka   index 2000      # PKA energy in eV
+variable  T0     index 300       # temperature in K
+variable  tend   index 15.0      # how long to follow the cascade, ps
+variable  seed   index 12345     # random seed (change for a new run)
+# ----------------------------------------------------------
+units           metal
+boundary        p p p
+atom_style      atomic
+
+variable        a0  equal 3.1648
+# box: wire diameter + 3 nm of empty space on each side (x and y), periodic along z
+variable        Lxy equal ceil((${D}*10+60)/${a0})
+lattice         bcc ${a0}
+region          box block 0 ${Lxy} 0 ${Lxy} 0 ${Lz}
+create_box      1 box
+
+# fill only a cylinder along z -> a nanowire with free surfaces all around
+variable        cxy equal ${Lxy}*${a0}/2
+variable        R   equal ${D}*10/2
+region          wire cylinder z ${cxy} ${cxy} ${R} INF INF units box
+create_atoms    1 region wire
+mass            1 183.84
+
+pair_style      hybrid/overlay eam/alloy zbl 2.0 2.2
+pair_coeff      * * eam/alloy W_zhou.eam.alloy W
+pair_coeff      1 1 zbl 74 74
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+
+# let the freshly cut surface relax
+min_style       cg
+minimize        1e-10 1e-10 1000 10000
+
+# ---- thermostat only 2-cell slabs at the two wire ends (far from the cascade) ----
+# (we do NOT thermostat the surface: the surface is what we want to study)
+variable        zlo equal 2*${a0}
+variable        zhi equal (${Lz}-2)*${a0}
+region          mid block INF INF INF INF ${zlo} ${zhi} units box
+group           inner region mid
+group           border subtract all inner
+
+velocity        all create $(2*v_T0) ${seed} mom yes rot yes dist gaussian
+fix             nve all nve
+fix             bath border langevin ${T0} ${T0} 0.1 ${seed}
+timestep        0.002
+thermo          500
+thermo_style    custom step time temp pe dt
+run             2500
+
+write_dump      all custom ref.dump id type x y z modify sort id
+
+# ---- PKA: atom nearest the wire axis at mid-length, direction [1 3 5] ----
+variable        cz equal ${Lz}*${a0}/2
+variable        d2 atom (x-${cxy})^2+(y-${cxy})^2+(z-${cz})^2
+compute         dmin all reduce min v_d2
+run             0
+variable        dminval equal c_dmin
+variable        isPKA atom "v_d2 <= v_dminval + 1e-6"
+group           pka variable isPKA
+variable        vmag equal sqrt(2*${Epka}/(183.84*1.0364269e-4))
+variable        vx equal v_vmag*1/sqrt(35)
+variable        vy equal v_vmag*3/sqrt(35)
+variable        vz equal v_vmag*5/sqrt(35)
+velocity        pka set ${vx} ${vy} ${vz} units box
+print           "RESULT  wire D = ${D} nm, atoms = $(atoms), PKA atoms: $(count(pka)), energy ${Epka} eV"
+
+reset_timestep  0
+fix             dt all dt/reset 10 1.0e-5 0.002 0.05 units box
+variable        t equal time
+fix             stop all halt 50 v_t > ${tend} error continue
+thermo          200
+dump            movie all custom 500 cascade.dump id type x y z
+dump_modify     movie sort id
+run             500000
+write_dump      all custom final.dump id type x y z modify sort id
+print           "RESULT  finished at t = $(time:%.2f) ps,  T = $(temp:%.0f) K"
