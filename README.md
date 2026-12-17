@@ -128,7 +128,7 @@ NRT estimate for a 2 keV PKA (E_d = 90 eV): 0.8 × 2000 / (2 × 90) ≈ 8.9 Fren
 
 | Bulk W | Next to a pore |
 |---|---|
-| ![Bulk defects](figures/bulk_2keV_defects.png) | ![Pore defects](figures/pores_seed2_angle.png) |
+| ![Bulk defects](figures/bulk_2keV_defects_dark.png) | ![Pore defects](figures/pores_seed2_angle.png) |
 
 Blue = vacancies, red = interstitials. In the pore runs, the pore sits at the box
 center (not drawn) and the PKA starts just to one side of it.
