@@ -11,11 +11,13 @@ for fusion reactors, in two parts:
    nanowires, and W next to a nanopore, to test whether free surfaces (as in
    nanoporous W) change which defects survive.
 
-**Main result:** next to a pore, interstitials escape to the pore surface and
-vacancies are stranded inside the metal. Recombination nearly stops, so the metal
-near the pore ends up vacancy-rich rather than less damaged.
+**Main result:** free surfaces pull interstitials out of the metal and leave
+vacancies behind. In a nanoporous W network with 10 nm ligaments, this reduced
+interior damage for small (2 keV) cascades, but a 10 keV cascade was too big for
+the ligament and tore up its surface. Nanoporous W only helps when the ligaments
+are large compared to the cascades.
 
-![2 keV cascade next to a 4 nm pore](figures/pores_seed2_cascade.gif)
+![10 keV cascade in a 10 nm nanoporous W ligament](figures/lattice_strut_10keV_seed2_cascade.gif)
 
 Self-directed winter break 2026 project by Rylan Faye (Nuclear Engineering,
 University of Tennessee, Knoxville).
@@ -31,6 +33,9 @@ lammps/      01_perfect   - perfect-crystal check (in.perfect)
              02_cascade   - bulk cascades, seeds 1-5 (in.cascade)
              03_nanowire  - nanowire cascades, D = 4, 6, 10 nm (in.nanowire)
              04_pores     - cascades next to a 4 nm pore, seeds 1-3 (in.pores)
+             05_lattice   - nanoporous strut lattice, 2 and 10 keV, strut vs node (in.lattice)
+             06_bulk10keV - 10 keV bulk baseline, seeds 1-2
+             run_overnight.sh - runs all lattice + 10 keV bulk jobs in order
 figures/     plots, OVITO renders, and cascade animations
 ```
 
@@ -157,31 +162,77 @@ vacancies left behind, which the properly cooled pore runs confirmed.
 
 ![D4 nanowire cascade](figures/D4nm_cascade.gif)
 
+## Nanoporous lattice: ligaments vs nodes, 2 and 10 keV
+
+**Setup:** a periodic 3D network of W struts (ligaments) 10 nm wide, crossing at
+nodes every 20 nm (~59% porosity, ~207,000 atoms), built with `in.lattice`. The PKA
+starts either in the middle of a strut (A) or at the center of a node (B). Atoms
+more than 7 nm from the PKA are thermostatted, so heat leaves through the network
+in all directions. A 10 keV bulk baseline (15.2 nm box, ~221,000 atoms) was added
+for comparison. 2 keV runs: 15 ps, 3 seeds; 10 keV runs: 20 ps, 2 seeds.
+
+| Run | Seeds | Core vacancies | Core interstitials | Surface vac / int |
+|---|---|---|---|---|
+| 2 keV bulk | 5 | 3.2 | 3.2 | 0 / 0 |
+| 2 keV lattice, strut (A) | 3 | 1.0 | 0.7 | 3.7 / 4.0 |
+| 2 keV lattice, node (B) | 3 | 1.3 | 1.0 | 1.7 / 2.0 |
+| 10 keV bulk | 2 | 6.5 | 6.5 | 0 / 0 |
+| 10 keV lattice, strut (A) | 2 | 16.5 | 0 | ~114 / ~130 |
+| 10 keV lattice, node (B) | 2 | 5.0 | 2.5 | ~19 / ~21 |
+
+NRT for 10 keV (E_d = 90 eV): ~44 Frenkel pairs.
+
+| 10 keV in a strut (A) | 10 keV at a node (B) |
+|---|---|
+| ![10 keV strut](figures/lattice_strut_10keV_seed2_cascade.gif) | ![10 keV node](figures/lattice_node_10keV_seed1_cascade.gif) |
+
+**At 2 keV, the network helped.** Both strut and node cascades left about one
+vacancy and one interstitial inside the metal, versus 3.2 in bulk. The small
+cascade stayed inside the ligament, and the nearby surfaces removed interstitials.
+
+**At 10 keV, the strut was too small for the cascade.** The heat spike spread
+several nanometers, about as wide as the 10 nm strut, so it reached the surface
+while still hot. Atoms were blown out to the free surface instead of recombining:
+every interstitial left the core, 2.5x more vacancies than bulk stayed behind, and
+100+ surface atoms were displaced, far more than any Frenkel pair count.
+
+**The node behaved like bulk.** Where three struts meet, the metal is thicker in
+every direction, so the cascade stayed contained and mostly recombined
+(5.0 core vacancies vs 6.5 in bulk). This matches in situ TEM of nanoporous Nb,
+where defects collected in nodes and larger ligaments (Howard et al. 2026).
+
 ## Is nanoporous W a good idea for fusion?
 
-Based on these results, nanoporous W does not reduce net damage at room temperature:
-it converts damage into vacancy-rich damage. Removing interstitials is a possible
-benefit, since interstitial clusters are what form dislocation loops and harden W.
-The bigger concern is helium. He binds strongly to vacancies, so vacancy-rich
-ligaments next to pores could nucleate He bubbles and absorb a lot of helium.
-On the other hand, pores could also give He a way out, and at reactor temperatures
-vacancies become mobile enough to reach surfaces too. Nanoporous W also conducts
-heat worse than dense W. Overall, these results do not make a strong case for it as
-a plasma-facing material, but the answer depends on temperature and helium.
+Nanoporous W helped at low energy: with 2 keV cascades, the network reduced
+interior damage and removed interstitials. At 10 keV, atoms in a 10 nm ligament
+were blown to the free surface and could not recombine, leaving the ligament
+vacancy-rich with a damaged surface. Fusion neutrons create W recoils of up to
+~300 keV that break into roughly 10-30 keV subcascades, so nanoporous W with
+10 nm ligaments is probably not a good plasma-facing material. Thicker ligaments
+might survive these cascades, but defects inside them would be farther from a
+surface, which weakens the benefit. Helium adds another concern: it binds to the
+stranded vacancies, which could seed bubbles, although pores could also let He
+escape. Nanoporous W also conducts heat worse than dense W.
 
 ## Caveats
 
 - One interatomic potential (Zhou EAM); results should be checked with a second one.
 - 15 ps only: vacancy migration in W is far too slow to see on this timescale.
-- Few seeds (5 bulk, 3 pore, 1 per wire); the pore vacancy increase is likely real
-  but needs more seeds to pin down.
+- Few seeds (5 bulk, 3 pore and 2 keV lattice, 2 for 10 keV, 1 per wire); seed-to-seed
+  spread is large, especially for 10 keV nodes.
+- Surface counts may include thermal surface hopping at ~300 K, not just cascade
+  damage; a no-kick control run is needed to measure this background.
+- The 10 keV strut runs ended slightly warm (~350 K).
 - One pore size, one PKA energy, one PKA position.
 - The near-match to NRT depends on E_d = 90 eV, which is not exactly this potential's
   own displacement threshold.
 
 ## Next steps
 
-- A realistic multi-pore model: bicontinuous nanoporous W like Worden & Hin (2026)
+- Thicker ligaments (e.g., 20 nm struts) at 10 keV: does the surface damage go away
+  while the interior stays cleaner than bulk?
+- A no-kick control run of the lattice to subtract thermal surface noise
+- A realistic random sponge: bicontinuous nanoporous W like Worden & Hin (2026)
 - Higher temperatures (e.g., 1000 K) and multiple overlapping cascades
 - Add helium (W-He potential) to see whether stranded vacancies trap it
 - Longer-timescale methods (kinetic Monte Carlo) to follow vacancy migration
