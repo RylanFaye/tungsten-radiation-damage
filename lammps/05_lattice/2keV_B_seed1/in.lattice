@@ -1,0 +1,89 @@
+# Step 5: collision cascade in a nanoporous W "strut lattice"
+# A periodic 3D network of W cylinders (struts / ligaments) along x, y and z that
+# cross at nodes. Open space between struts = pores (~59% porosity for the defaults).
+#   site A: PKA in the middle of a strut (ligament)
+#   site B: PKA at the center of a node
+# Same potential, PKA direction and analysis as in.cascade / in.pores.
+# ---------------- settings you can change ----------------
+variable  N      index 63        # box size in unit cells (63 x 3.1648 A = 19.9 nm = node spacing)
+variable  Rs     index 5.0       # strut radius in nm (5 nm -> 10 nm wide struts)
+variable  site   index A         # A = strut middle, B = node center
+variable  Epka   index 2000      # PKA energy in eV
+variable  T0     index 300       # temperature in K
+variable  tend   index 15.0      # how long to follow the cascade, ps
+variable  seed   index 12345     # random seed
+variable  Rfree  index 7.0       # no thermostat within this distance of the PKA (nm)
+# ----------------------------------------------------------
+units           metal
+boundary        p p p
+atom_style      atomic
+
+variable        a0 equal 3.1648
+lattice         bcc ${a0}
+region          box block 0 ${N} 0 ${N} 0 ${N}
+create_box      1 box
+
+# three crossing cylinders through the box center = one node + its struts
+variable        c  equal ${N}*${a0}/2
+variable        rA equal ${Rs}*10
+region          sx cylinder x ${c} ${c} ${rA} INF INF units box
+region          sy cylinder y ${c} ${c} ${rA} INF INF units box
+region          sz cylinder z ${c} ${c} ${rA} INF INF units box
+region          lattice union 3 sx sy sz
+create_atoms    1 region lattice
+mass            1 183.84
+
+# site A: shift everything half a box in x, so the middle of an x-strut sits at the box center
+if "${site} == A" then "displace_atoms all move $(v_c) 0 0 units box"
+
+pair_style      hybrid/overlay eam/alloy zbl 2.0 2.2
+pair_coeff      * * eam/alloy W_zhou.eam.alloy W
+pair_coeff      1 1 zbl 74 74
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+
+# relax the new surfaces
+min_style       cg
+minimize        1e-10 1e-10 1000 10000
+
+# ---- thermostat every atom farther than Rfree from the box center (where the PKA starts) ----
+# heat can leave through struts in all directions, like in a real porous network
+variable        rf equal ${Rfree}*10
+variable        far atom "sqrt((x-v_c)^2+(y-v_c)^2+(z-v_c)^2) > v_rf"
+group           border variable far
+group           inner subtract all border
+
+velocity        all create $(2*v_T0) ${seed} mom yes rot yes dist gaussian
+fix             nve all nve
+fix             bath border langevin ${T0} ${T0} 0.1 ${seed}
+timestep        0.002
+thermo          500
+thermo_style    custom step time temp pe dt
+run             2500
+
+write_dump      all custom ref.dump id type x y z modify sort id
+
+# ---- PKA: atom nearest the box center, direction [1 3 5] ----
+variable        d2 atom (x-${c})^2+(y-${c})^2+(z-${c})^2
+compute         dmin all reduce min v_d2
+run             0
+variable        dminval equal c_dmin
+variable        isPKA atom "v_d2 <= v_dminval + 1e-6"
+group           pka variable isPKA
+variable        vmag equal sqrt(2*${Epka}/(183.84*1.0364269e-4))
+variable        vx equal v_vmag*1/sqrt(35)
+variable        vy equal v_vmag*3/sqrt(35)
+variable        vz equal v_vmag*5/sqrt(35)
+velocity        pka set ${vx} ${vy} ${vz} units box
+print           "RESULT  lattice site ${site}, strut radius ${Rs} nm, atoms $(atoms), PKA atoms: $(count(pka)), energy ${Epka} eV"
+
+reset_timestep  0
+fix             dt all dt/reset 10 1.0e-5 0.002 0.05 units box
+variable        t equal time
+fix             stop all halt 50 v_t > ${tend} error continue
+thermo          200
+dump            movie all custom 500 cascade.dump id type x y z
+dump_modify     movie sort id
+run             500000
+write_dump      all custom final.dump id type x y z modify sort id
+print           "RESULT  finished at t = $(time:%.2f) ps,  T = $(temp:%.0f) K"

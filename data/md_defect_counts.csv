@@ -10,3 +10,15 @@ wire D=6 nm,1,lammps/03_nanowire/D6nm,4,2,5,7,22440
 pores,1,lammps/04_pores/seed1,5,0,3,8,41819
 pores,2,lammps/04_pores/seed2,9,1,2,10,41819
 pores,3,lammps/04_pores/seed3,6,1,3,8,41819
+lattice A 10keV,1,lammps/05_lattice/10keV_A_seed1,12,0,85,97,206859
+lattice A 10keV,2,lammps/05_lattice/10keV_A_seed2,21,0,142,163,206859
+lattice B 10keV,1,lammps/05_lattice/10keV_B_seed1,2,4,6,4,206859
+lattice B 10keV,2,lammps/05_lattice/10keV_B_seed2,8,1,31,38,206859
+lattice A 2keV,1,lammps/05_lattice/2keV_A_seed1,1,2,3,2,206859
+lattice A 2keV,2,lammps/05_lattice/2keV_A_seed2,2,0,3,5,206859
+lattice A 2keV,3,lammps/05_lattice/2keV_A_seed3,0,0,5,5,206859
+lattice B 2keV,1,lammps/05_lattice/2keV_B_seed1,0,0,4,4,206859
+lattice B 2keV,2,lammps/05_lattice/2keV_B_seed2,2,1,0,1,206859
+lattice B 2keV,3,lammps/05_lattice/2keV_B_seed3,2,2,1,1,206859
+bulk 10keV,1,lammps/06_bulk10keV/seed1,6,6,0,0,221184
+bulk 10keV,2,lammps/06_bulk10keV/seed2,7,7,0,0,221184

@@ -22,7 +22,7 @@ import statistics
 import numpy as np
 
 from ovito.io import import_file
-from ovito.modifiers import WignerSeitzAnalysisModifier
+from ovito.modifiers import WignerSeitzAnalysisModifier, CoordinationAnalysisModifier
 from ovito.pipeline import FileSource
 
 LAMMPS_DIR = Path("lammps")
@@ -41,6 +41,9 @@ def count(run_dir, kind):
     ws.reference = FileSource()
     ws.reference.load(str(run_dir / "ref.dump"))
     pipeline.modifiers.append(ws)
+    if kind == "lattice":
+        # 1st + 2nd neighbor shells in bcc W = 14 neighbors inside 3.3 A
+        pipeline.modifiers.append(CoordinationAnalysisModifier(cutoff=3.3))
     data = pipeline.compute()
     occ = np.asarray(data.particles["Occupancy"])        # one value per reference site
     pos = np.asarray(data.particles.positions)
@@ -53,6 +56,18 @@ def count(run_dir, kind):
     if kind == "wire":
         r = np.hypot(pos[:, 0] - center[0], pos[:, 1] - center[1])
         core = r < r.max() - SURFACE_SHELL
+    elif kind == "lattice":
+        # complex shape: find surface sites by low coordination, then mark every
+        # site within SURFACE_SHELL of one
+        from ovito.data import CutoffNeighborFinder
+        coord = np.asarray(data.particles["Coordination"])
+        surf = np.zeros(len(occ), bool)
+        finder = CutoffNeighborFinder(SURFACE_SHELL, data)
+        for i in np.where(coord < 14)[0]:
+            surf[i] = True
+            for nb in finder.find(i):
+                surf[nb.index] = True
+        core = ~surf
     elif kind == "pores":
         # pore sits at the box center: sites closest to it are the pore surface
         r = np.linalg.norm(pos - center, axis=1)
@@ -74,6 +89,11 @@ def label(run_dir):
         return "bulk", seed
     if parts[0] == "03_nanowire":
         return f"wire {parts[1].replace('D', 'D=').replace('nm', ' nm')}", "1"
+    if parts[0] == "05_lattice":
+        energy, site, seed = parts[1].split("_")        # e.g. 2keV_A_seed1
+        return f"lattice {site} {energy}", seed.replace("seed", "")
+    if parts[0] == "06_bulk10keV":
+        return "bulk 10keV", parts[1].replace("seed", "")
     if parts[0] == "04_pores":
         seed = parts[1].replace("seed", "") if len(parts) > 1 else "1"
         return "pores", seed
@@ -84,24 +104,24 @@ def main():
     runs = sorted(p.parent for p in LAMMPS_DIR.rglob("final.dump")
                   if (p.parent / "ref.dump").exists())
     rows = []
-    print(f"{'system':<14}{'seed':>5}{'atoms':>8}{'vac_core':>10}{'int_core':>10}"
+    print(f"{'system':<18}{'seed':>5}{'atoms':>8}{'vac_core':>10}{'int_core':>10}"
           f"{'vac_surf':>10}{'int_surf':>10}")
     for run in runs:
         system, seed = label(run)
         c = count(run, system.split()[0])
         rows.append({"system": system, "seed": seed, "folder": str(run), **c})
-        print(f"{system:<14}{seed:>5}{c['atoms']:>8}{c['vac_core']:>10}{c['int_core']:>10}"
+        print(f"{system:<18}{seed:>5}{c['atoms']:>8}{c['vac_core']:>10}{c['int_core']:>10}"
               f"{c['vac_surface']:>10}{c['int_surface']:>10}")
 
     print()
-    for system in ("bulk", "pores"):
+    for system in dict.fromkeys(r["system"] for r in rows):
         sel = [r for r in rows if r["system"] == system]
         if len(sel) > 1:
             for key in ("vac_core", "int_core"):
                 vals = [r[key] for r in sel]
-                print(f"{system:<6} {key}: {statistics.mean(vals):.1f} +/- "
+                print(f"{system:<18} {key}: {statistics.mean(vals):.1f} +/- "
                       f"{statistics.stdev(vals):.1f} over {len(vals)} seeds")
-    print(f"(NRT for 2 keV = {NRT:.1f} Frenkel pairs)")
+    print(f"(NRT: 2 keV = {NRT:.1f}, 10 keV = {NRT * 5:.1f} Frenkel pairs)")
 
     OUT_CSV.parent.mkdir(exist_ok=True)
     with open(OUT_CSV, "w", newline="") as f:
