@@ -224,3 +224,4 @@ __marimo__/
 .DS_Store
 lammps/**/cascade.dump
 lammps/**/log.lammps
+lammps/_to_delete/
