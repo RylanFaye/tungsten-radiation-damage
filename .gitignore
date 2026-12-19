@@ -225,3 +225,7 @@ __marimo__/
 lammps/**/cascade.dump
 lammps/**/log.lammps
 lammps/_to_delete/
+lammps/07_thick_struts/**/*.dump
+lammps/08_sponge/**/*.dump
+lammps/**/data.W
+lammps/08_sponge/

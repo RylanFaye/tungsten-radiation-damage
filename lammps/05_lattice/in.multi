@@ -1,0 +1,58 @@
+# Several collision cascades at once in a nanoporous W structure built by
+# build_structure.py (data.W + setup.in + points.txt in this folder).
+# Cascades start far apart, so each samples a different spot in the structure.
+# Same potential and settings as the earlier runs.
+variable  Epka   index 10000     # PKA energy in eV (each cascade)
+variable  T0     index 300
+variable  tend   index 20.0      # ps
+variable  seed   index 12345
+variable  neq    index 2500      # equilibration steps (5 ps)
+# ----------------------------------------------------------
+units           metal
+boundary        p p p
+atom_style      atomic
+read_data       data.W
+
+pair_style      hybrid/overlay eam/alloy zbl 2.0 2.2
+pair_coeff      * * eam/alloy W_zhou.eam.alloy W
+pair_coeff      1 1 zbl 74 74
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+
+min_style       cg
+minimize        1e-8 1e-8 300 3000
+
+include         setup.in         # groups: border (thermostat), inner, keep, pka1..pkaN
+
+velocity        all create $(2*v_T0) ${seed} mom yes rot yes dist gaussian loop geom
+fix             nve all nve
+fix             bath border langevin ${T0} ${T0} 0.1 ${seed}
+timestep        0.002
+thermo          500
+thermo_style    custom step time temp pe dt
+run             ${neq}
+
+write_dump      keep custom ref.dump id type x y z modify sort id
+
+# ---- kick every PKA along [1 3 5] ----
+variable        vmag equal sqrt(2*${Epka}/(183.84*1.0364269e-4))
+variable        vx equal v_vmag*1/sqrt(35)
+variable        vy equal v_vmag*3/sqrt(35)
+variable        vz equal v_vmag*5/sqrt(35)
+variable        k loop ${npka}
+label           kick
+velocity        pka${k} set ${vx} ${vy} ${vz} units box
+next            k
+jump            SELF kick
+print           "RESULT  ${npka} cascades, atoms $(atoms), energy ${Epka} eV each"
+
+reset_timestep  0
+fix             dt all dt/reset 10 1.0e-5 0.002 0.05 units box
+variable        t equal time
+fix             stop all halt 50 v_t > ${tend} error continue
+thermo          200
+dump            movie inner custom 1000 cascade.dump id type x y z
+dump_modify     movie sort id
+run             1000000
+write_dump      keep custom final.dump id type x y z modify sort id
+print           "RESULT  finished at t = $(time:%.2f) ps,  T = $(temp:%.0f) K"

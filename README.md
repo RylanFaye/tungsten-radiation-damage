@@ -7,15 +7,18 @@ for fusion reactors, in two parts:
    raw SRIM output into displacement damage (NRT dpa) with the damage-energy method
    recommended by Stoller et al. (2013), then combine the two runs into a dual-beam
    (He + W) surrogate for fusion damage with helium.
-2. **LAMMPS molecular dynamics.** Single 2 keV collision cascades in bulk W, W
-   nanowires, and W next to a nanopore, to test whether free surfaces (as in
-   nanoporous W) change which defects survive.
+2. **LAMMPS molecular dynamics.** 2 and 10 keV collision cascades in bulk W, W
+   nanowires, W next to a nanopore, and nanoporous W networks with 10 nm and
+   20 nm ligaments, to test whether free surfaces (as in nanoporous W) reduce
+   the damage that survives.
 
-**Main result:** free surfaces pull interstitials out of the metal and leave
-vacancies behind. In a nanoporous W network with 10 nm ligaments, this reduced
-interior damage for small (2 keV) cascades, but a 10 keV cascade was too big for
-the ligament and tore up its surface. Nanoporous W only helps when the ligaments
-are large compared to the cascades.
+**Main result:** on the picosecond timescale of MD, nanoporous W never left less
+damage than bulk W. Free surfaces pull interstitials out of the metal and leave
+vacancies behind. Small (2 keV) cascades in a 10 nm ligament network matched bulk;
+10 keV cascades tore up 10 nm ligaments (15-25x the bulk damage); 20 nm ligaments
+kept 10 keV cascades away from the surface and again roughly matched bulk. Thick
+ligaments avoid the harm, but any benefit from surfaces would have to come from
+slow defect migration, which MD this short cannot see.
 
 ![10 keV cascade in a 10 nm nanoporous W ligament](figures/lattice_strut_10keV_seed2_cascade.gif)
 
@@ -25,17 +28,21 @@ University of Tennessee, Knoxville).
 ## Repository layout
 
 ```
-data/        raw SRIM output per run (+ derived.csv), md_defect_counts.csv
+data/        raw SRIM output per run (+ derived.csv), md_defect_counts.csv, md_multi_cascades.csv
 scripts/     srim_to_dpa.py    - one SRIM run -> NRT dpa and ion concentration vs. depth
              combine_runs.py   - He + W runs at separate fluences -> dpa, He, He/dpa
-             count_defects.py  - Wigner-Seitz defect counts for every LAMMPS run (OVITO)
+             count_defects.py  - Wigner-Seitz defect counts for every single-cascade LAMMPS run (OVITO)
+             build_structure.py - builds large porous structures (strut lattice or random sponge)
+             analyze_multi.py  - per-cascade defect counts and surface distance for multi-cascade runs
 lammps/      01_perfect   - perfect-crystal check (in.perfect)
              02_cascade   - bulk cascades, seeds 1-5 (in.cascade)
              03_nanowire  - nanowire cascades, D = 4, 6, 10 nm (in.nanowire)
              04_pores     - cascades next to a 4 nm pore, seeds 1-3 (in.pores)
              05_lattice   - nanoporous strut lattice, 2 and 10 keV, strut vs node (in.lattice)
              06_bulk10keV - 10 keV bulk baseline, seeds 1-2
+             07_thick_struts - 20 nm strut network, four 10 keV cascades per run (in.multi)
              run_overnight.sh - runs all lattice + 10 keV bulk jobs in order
+             run_multi.sh  - builds and runs the large multi-cascade structures on MPI
 figures/     plots, OVITO renders, and cascade animations
 ```
 
@@ -49,6 +56,9 @@ python scripts/combine_runs.py     # edit the two fluences at the top
 
 cd lammps/02_cascade && lmp_serial -in in.cascade -var seed 1      # same for the others
 cd ../.. && python scripts/count_defects.py
+
+NP=8 bash lammps/run_multi.sh       # large structures (needs lmp_mpi + Homebrew open-mpi)
+python scripts/analyze_multi.py
 ```
 
 SRIM settings for both runs: target W, 1200 Å, 19.25 g/cm³; E_d = 90 eV
@@ -171,55 +181,86 @@ more than 7 nm from the PKA are thermostatted, so heat leaves through the networ
 in all directions. A 10 keV bulk baseline (15.2 nm box, ~221,000 atoms) was added
 for comparison. 2 keV runs: 15 ps, 3 seeds; 10 keV runs: 20 ps, 2 seeds.
 
-| Run | Seeds | Core vacancies | Core interstitials | Surface vac / int |
-|---|---|---|---|---|
-| 2 keV bulk | 5 | 3.2 | 3.2 | 0 / 0 |
-| 2 keV lattice, strut (A) | 3 | 1.0 | 0.7 | 3.7 / 4.0 |
-| 2 keV lattice, node (B) | 3 | 1.3 | 1.0 | 1.7 / 2.0 |
-| 10 keV bulk | 2 | 6.5 | 6.5 | 0 / 0 |
-| 10 keV lattice, strut (A) | 2 | 16.5 | 0 | ~114 / ~130 |
-| 10 keV lattice, node (B) | 2 | 5.0 | 2.5 | ~19 / ~21 |
+"Core" = inside the metal; "surface" = within 5 Å of a free surface. A surface
+site is one with fewer than 14 neighbors inside 3.8 Å (1st + 2nd shells).
 
-NRT for 10 keV (E_d = 90 eV): ~44 Frenkel pairs.
+| Run | Seeds | Core vac / int | Surface vac / int | Total displaced |
+|---|---|---|---|---|
+| 2 keV bulk | 5 | 3.2 / 3.2 | 0 / 0 | 3.2 |
+| 2 keV lattice, strut (A) | 3 | 3.3 / 3.3 | 1.3 / 1.3 | 4.7 |
+| 2 keV lattice, node (B) | 3 | 2.3 / 2.3 | 0.7 / 0.7 | 3.0 |
+| 10 keV bulk | 2 | 6.5 / 6.5 | 0 / 0 | 6.5 |
+| 10 keV lattice, strut (A) | 2 | 55.5 / 1.0 | 74.5 / 129 | 130 (97, 163) |
+| 10 keV lattice, node (B) | 2 | 17.0 / 5.5 | 6.5 / 18 | 23.5 (8, 39) |
+
+NRT: 2 keV ≈ 8.9, 10 keV ≈ 44 Frenkel pairs.
 
 | 10 keV in a strut (A) | 10 keV at a node (B) |
 |---|---|
 | ![10 keV strut](figures/lattice_strut_10keV_seed2_cascade.gif) | ![10 keV node](figures/lattice_node_10keV_seed1_cascade.gif) |
 
-**At 2 keV, the network helped.** Both strut and node cascades left about one
-vacancy and one interstitial inside the metal, versus 3.2 in bulk. The small
-cascade stayed inside the ligament, and the nearby surfaces removed interstitials.
+**At 2 keV, the network matched bulk.** Strut and node cascades left 3-5 displaced
+atoms, the same as bulk within seed-to-seed scatter. The small cascade fit inside
+the ligament and recombined like it would in bulk.
 
-**At 10 keV, the strut was too small for the cascade.** The heat spike spread
-several nanometers, about as wide as the 10 nm strut, so it reached the surface
-while still hot. Atoms were blown out to the free surface instead of recombining:
-every interstitial left the core, 2.5x more vacancies than bulk stayed behind, and
-100+ surface atoms were displaced, far more than any Frenkel pair count.
+**At 10 keV, the 10 nm strut was too small for the cascade.** The heat spike spread
+several nanometers, about as wide as the strut, so it reached the surface while
+still hot. Atoms were blown out to the free surface instead of recombining: almost
+every interstitial left the core, ~8x more vacancies than bulk stayed behind, and
+over 100 surface atoms were displaced.
 
-**The node behaved like bulk.** Where three struts meet, the metal is thicker in
-every direction, so the cascade stayed contained and mostly recombined
-(5.0 core vacancies vs 6.5 in bulk). This matches in situ TEM of nanoporous Nb,
-where defects collected in nodes and larger ligaments (Howard et al. 2026).
+**The node was in between.** Where three struts meet, the metal is thicker in every
+direction. One node cascade looked like bulk (8 displaced); the other reached a
+surface (39). Defects collecting in nodes and thicker ligaments was also seen in in
+situ TEM of nanoporous Nb (Howard et al. 2026).
+
+## Thicker ligaments: 20 nm struts at 10 keV
+
+**Setup:** the same strut network scaled up: 20 nm struts on a 40 nm period
+(~59% porosity, ~1.65 million atoms), built with `scripts/build_structure.py` and
+run with `in.multi`. Four 10 keV cascades were fired one after another (one at a
+node, one in the middle of each of the three struts), each in fresh metal 18+ nm
+from the others, 20 ps each. Run on 8 MPI cores.
+
+| Site | Distance to nearest surface | Core vac / int | Surface vac / int |
+|---|---|---|---|
+| node | 12.1 nm | 11 / 11 | 0 / 0 |
+| strut x | 9.7 nm | 8 / 8 | 0 / 0 |
+| strut y | 9.7 nm | 10 / 10 | 0 / 0 |
+| strut z | 9.7 nm | 13 / 13 | 0 / 0 |
+
+**Thick ligaments fixed the surface damage.** None of the four cascades put a
+single defect at a surface, versus ~130 displaced atoms per cascade in the 10 nm
+struts. But the interior damage (~10 per cascade) was no lower than bulk (6.5, from
+only 2 bulk seeds, so the difference may be scatter). Once the ligament is much
+larger than the cascade, the cascade behaves like it is in bulk.
 
 ## Is nanoporous W a good idea for fusion?
 
-Nanoporous W helped at low energy: with 2 keV cascades, the network reduced
-interior damage and removed interstitials. At 10 keV, atoms in a 10 nm ligament
-were blown to the free surface and could not recombine, leaving the ligament
-vacancy-rich with a damaged surface. Fusion neutrons create W recoils of up to
-~300 keV that break into roughly 10-30 keV subcascades, so nanoporous W with
-10 nm ligaments is probably not a good plasma-facing material. Thicker ligaments
-might survive these cascades, but defects inside them would be farther from a
-surface, which weakens the benefit. Helium adds another concern: it binds to the
-stranded vacancies, which could seed bubbles, although pores could also let He
-escape. Nanoporous W also conducts heat worse than dense W.
+In these simulations, no surface-related benefit showed up. Small cascades and
+cascades in thick ligaments matched bulk; cascades that reached a surface in thin
+ligaments were much worse. Fusion neutrons create W recoils of up to ~300 keV that
+break into roughly 10-30 keV subcascades, so ligaments would need to be well over
+10 nm, and at that size the damage looks like bulk.
+
+The benefit reported for nanoporous metals comes from defects **migrating** to
+surfaces after the cascade. In W, interstitials move fast enough that some reach a
+nearby surface within picoseconds (seen in the pore runs), but vacancies only move
+at high temperatures over microseconds or longer. A fusion first wall runs hot
+(roughly 800-1300 K), so vacancies there would migrate, and surfaces could absorb
+them over time. These 15-20 ps MD runs cannot test that; it needs longer-timescale
+methods like kinetic Monte Carlo. Helium is another concern: it binds to the
+vacancies stranded near surfaces, which could seed bubbles, although pores could
+also let He escape. Nanoporous W also conducts heat worse than dense W.
 
 ## Caveats
 
 - One interatomic potential (Zhou EAM); results should be checked with a second one.
-- 15 ps only: vacancy migration in W is far too slow to see on this timescale.
-- Few seeds (5 bulk, 3 pore and 2 keV lattice, 2 for 10 keV, 1 per wire); seed-to-seed
-  spread is large, especially for 10 keV nodes.
+- 15-20 ps only: vacancy migration in W is far too slow to see on this timescale,
+  so any long-term sink benefit from surfaces is not tested.
+- Few seeds (5 bulk, 3 pore and 2 keV lattice, 2 for 10 keV, 1 per wire, 1 run of
+  4 cascades for 20 nm struts); seed-to-seed spread is large, especially for 10 keV
+  nodes. The 10 keV bulk baseline (2 seeds) is the weakest comparison.
 - Surface counts may include thermal surface hopping at ~300 K, not just cascade
   damage; a no-kick control run is needed to measure this background.
 - The 10 keV strut runs ended slightly warm (~350 K).
@@ -229,13 +270,13 @@ escape. Nanoporous W also conducts heat worse than dense W.
 
 ## Next steps
 
-- Thicker ligaments (e.g., 20 nm struts) at 10 keV: does the surface damage go away
-  while the interior stays cleaner than bulk?
+- More 10 keV bulk seeds, so the thick-ligament comparison is solid
 - A no-kick control run of the lattice to subtract thermal surface noise
 - A realistic random sponge: bicontinuous nanoporous W like Worden & Hin (2026)
 - Higher temperatures (e.g., 1000 K) and multiple overlapping cascades
 - Add helium (W-He potential) to see whether stranded vacancies trap it
-- Longer-timescale methods (kinetic Monte Carlo) to follow vacancy migration
+- Kinetic Monte Carlo to follow vacancy migration to surfaces over long times,
+  the regime where nanoporous W could actually help
 
 ## References
 

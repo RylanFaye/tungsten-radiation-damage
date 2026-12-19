@@ -42,8 +42,9 @@ def count(run_dir, kind):
     ws.reference.load(str(run_dir / "ref.dump"))
     pipeline.modifiers.append(ws)
     if kind == "lattice":
-        # 1st + 2nd neighbor shells in bcc W = 14 neighbors inside 3.3 A
-        pipeline.modifiers.append(CoordinationAnalysisModifier(cutoff=3.3))
+        # 14 neighbors (1st + 2nd shells at 2.74 and 3.17 A) inside 3.8 A; the 3rd
+        # shell is at 4.48 A, so thermal vibration cannot change the count
+        pipeline.modifiers.append(CoordinationAnalysisModifier(cutoff=3.8))
     data = pipeline.compute()
     occ = np.asarray(data.particles["Occupancy"])        # one value per reference site
     pos = np.asarray(data.particles.positions)
@@ -101,8 +102,9 @@ def label(run_dir):
 
 
 def main():
+    # multi-cascade runs (with points.txt) are handled by analyze_multi.py
     runs = sorted(p.parent for p in LAMMPS_DIR.rglob("final.dump")
-                  if (p.parent / "ref.dump").exists())
+                  if (p.parent / "ref.dump").exists() and not (p.parent / "points.txt").exists())
     rows = []
     print(f"{'system':<18}{'seed':>5}{'atoms':>8}{'vac_core':>10}{'int_core':>10}"
           f"{'vac_surf':>10}{'int_surf':>10}")
