@@ -94,7 +94,7 @@ def main():
         sv = [x["vac_surface"] for x in g]
         print(f"{folder:<16}{site:<8} n={len(g)}  core vac {np.mean(v):.1f} +/- {np.std(v):.1f}   "
               f"core int {np.mean(i):.1f} +/- {np.std(i):.1f}   surface vac {np.mean(sv):.1f}")
-    print("(10 keV bulk baseline: 6.5 core vacancies and 6.5 core interstitials)")
+    print("(10 keV bulk baseline, 6 seeds: 9.0 core vacancies and 9.0 core interstitials)")
 
     OUT_CSV.parent.mkdir(exist_ok=True)
     with open(OUT_CSV, "w", newline="") as f:
@@ -110,8 +110,8 @@ def main():
         if g:
             ax.scatter([r["depth_nm"] for r in g], [r["vac_core"] + r["int_core"] for r in g],
                        c=col, marker=mk, s=45, label=name, edgecolors="none")
-    ax.axhline(13, color="#5E5E5E", ls="--", lw=1)
-    ax.text(ax.get_xlim()[1], 13.4, "10 keV bulk (6.5 vac + 6.5 int)", ha="right", va="bottom",
+    ax.axhline(18, color="#5E5E5E", ls="--", lw=1)
+    ax.text(ax.get_xlim()[1], 18.4, "10 keV bulk (9.0 vac + 9.0 int)", ha="right", va="bottom",
             fontsize=9, color="#5E5E5E")
     ax.set_xlabel("Distance from cascade start to nearest surface (nm)")
     ax.set_ylabel("Defects left inside the metal\n(core vacancies + interstitials)")

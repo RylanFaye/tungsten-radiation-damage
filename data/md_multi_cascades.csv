@@ -3,3 +3,7 @@ lammps/07_thick_struts/10keV_seed1,1,node,12.09,11,11,0,0
 lammps/07_thick_struts/10keV_seed1,2,strut_x,9.65,8,8,0,0
 lammps/07_thick_struts/10keV_seed1,3,strut_y,9.65,10,10,0,0
 lammps/07_thick_struts/10keV_seed1,4,strut_z,9.65,13,13,0,0
+lammps/08_sponge/L40_lam16_seed1,1,sponge,2.31,52,2,97,122
+lammps/08_sponge/L40_lam16_seed1,2,sponge,1.81,10,9,6,6
+lammps/08_sponge/L40_lam16_seed1,3,sponge,0.02,44,3,94,110
+lammps/08_sponge/L40_lam16_seed1,4,sponge,1.52,12,2,8,17

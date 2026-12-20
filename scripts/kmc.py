@@ -62,6 +62,8 @@ DEFAULT_RUNS = [
     ("pore, 2 keV", "04_pores/seed1"), ("pore, 2 keV", "04_pores/seed2"),
     ("pore, 2 keV", "04_pores/seed3"),
     ("bulk, 10 keV", "06_bulk10keV/seed1"), ("bulk, 10 keV", "06_bulk10keV/seed2"),
+    ("bulk, 10 keV", "06_bulk10keV/seed3"), ("bulk, 10 keV", "06_bulk10keV/seed4"),
+    ("bulk, 10 keV", "06_bulk10keV/seed5"), ("bulk, 10 keV", "06_bulk10keV/seed6"),
     ("10 nm strut, 10 keV", "05_lattice/10keV_A_seed1"),
     ("10 nm strut, 10 keV", "05_lattice/10keV_A_seed2"),
     ("node, 10 keV", "05_lattice/10keV_B_seed1"),

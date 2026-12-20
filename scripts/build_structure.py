@@ -14,6 +14,7 @@ Writes into the output folder:
 
 Usage:
   python build_structure.py sponge --L 50 --lam 16 --seed 3 --out <folder>
+  python build_structure.py sponge --L 40 --lam 16 --ncascades 4 --pick random --out <folder>
   python build_structure.py struts --L 40 --Rs 10 --out <folder>
 """
 import argparse
@@ -63,6 +64,10 @@ def main():
     ap.add_argument("--seed", type=int, default=3, help="sponge geometry seed")
     ap.add_argument("--rfree", type=float, default=7.0, help="no thermostat within this of a PKA, nm")
     ap.add_argument("--rkeep", type=float, default=14.0, help="save atoms within this of a PKA, nm")
+    ap.add_argument("--ncascades", type=int, default=8,
+                    help="sponge: number of cascade sites (4 = tetrahedral subset of the 2x2x2 grid)")
+    ap.add_argument("--pick", choices=["deep", "random"], default="deep",
+                    help="sponge: start each cascade at the deepest atom near the site, or a random one")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
 
@@ -74,16 +79,22 @@ def main():
     if a.kind == "sponge":
         keep, f, nw = sponge(pos, Lb, a.lam * 10, a.seed)
         pos, f = pos[keep], f[keep]
-        # 2 x 2 x 2 grid of cascade sites, 1/2 box apart; at each, start at the
-        # atom deepest inside the metal within 5 nm (highest field value)
+        # 2 x 2 x 2 grid of cascade sites, 1/2 box apart (or a tetrahedral subset of
+        # 4). At each, start at the atom deepest inside the metal within 5 nm
+        # (highest field value), or at a random atom within 5 nm (--pick random,
+        # which samples cascades anywhere in the metal, surfaces included).
+        rng = np.random.default_rng(a.seed + 100)
+        grid = [(gx, gy, gz) for gx in (0.25, 0.75) for gy in (0.25, 0.75) for gz in (0.25, 0.75)]
+        if a.ncascades == 4:
+            grid = [g for g in grid if sum(x > 0.5 for x in g) % 2 == 0]
+        grid = grid[:a.ncascades]
         pts, labels = [], []
-        for gx in (0.25, 0.75):
-            for gy in (0.25, 0.75):
-                for gz in (0.25, 0.75):
-                    g = np.array([gx, gy, gz]) * Lb
-                    d = np.linalg.norm(pos - g, axis=1)
-                    near = np.where(d < 50)[0]
-                    pts.append(near[np.argmax(f[near])]); labels.append("sponge")
+        for gxyz in grid:
+            g = np.array(gxyz) * Lb
+            d = np.linalg.norm(pos - g, axis=1)
+            near = np.where(d < 50)[0]
+            i = near[np.argmax(f[near])] if a.pick == "deep" else rng.choice(near)
+            pts.append(int(i)); labels.append("sponge")
         info = f"sponge: {nw} waves, wavelength {a.lam} nm, 50% porosity"
     else:
         keep = struts(pos, Lb, a.Rs * 10)

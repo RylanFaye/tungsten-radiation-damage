@@ -15,15 +15,18 @@ for fusion reactors, in three parts:
    follows them for up to 1 second at 300-1000 K, to see what free surfaces do
    once vacancies can move.
 
-**Main result:** nanoporous W is worse than bulk at room temperature but better
-at fusion-wall temperatures. Right after a cascade (MD), free surfaces pull
-interstitials out of the metal and strand the vacancies, so a 10 nm ligament keeps
-~76 vacancies per 10 keV cascade versus ~6 in bulk, and at 300 K they never move.
-Above ~800 K (KMC), those vacancies migrate to the nearby surfaces and nearly all
-disappear within a second, while bulk keeps 70-90% of its vacancies because its
-nearest sinks (grain boundaries) are ~1 µm away, about 40,000x longer to reach.
-Thin (10 nm) ligaments get torn up by 10 keV cascades; 20 nm ligaments survive
-them with bulk-like damage.
+**Main result:** nanoporous W is worse than bulk at low temperature and better
+at high temperature, and where the switch happens depends on how strongly
+vacancies cluster. Right after a cascade (MD), free surfaces pull interstitials out
+of the metal and strand the vacancies, so a 10 nm ligament keeps ~76 vacancies per
+10 keV cascade versus ~9 in bulk. Under continuous irradiation (KMC), those
+vacancies pile up 4-12x faster than in bulk at 600-700 K, but above ~800 K they
+reach the nearby surfaces and the network ends up with ~7x fewer vacancies than
+bulk. If vacancies bind into clusters, they get stuck before reaching a surface
+and the crossover moves up to ~1000 K. A realistic random nanoporous structure
+with ~10 nm ligaments behaved like the idealized strut lattice: about half of
+10 keV cascades tore up a ligament surface. 20 nm ligaments survive them with
+bulk-like damage.
 
 ![KMC summary](figures/kmc_summary.png)
 
@@ -42,6 +45,8 @@ scripts/     srim_to_dpa.py    - one SRIM run -> NRT dpa and ion concentration v
              build_structure.py - builds large porous structures (strut lattice or random sponge)
              analyze_multi.py  - per-cascade defect counts and surface distance for multi-cascade runs
              kmc.py            - kinetic Monte Carlo of defects after each MD run (300-1000 K)
+             kmc_accumulate.py - KMC damage build-up from many cascades at a fixed dose rate
+             render_sponge.py  - renders the sponge as a see-through surface with its cascade defects
 lammps/      01_perfect   - perfect-crystal check (in.perfect)
              02_cascade   - bulk cascades, seeds 1-5 (in.cascade)
              03_nanowire  - nanowire cascades, D = 4, 6, 10 nm (in.nanowire)
@@ -49,8 +54,10 @@ lammps/      01_perfect   - perfect-crystal check (in.perfect)
              05_lattice   - nanoporous strut lattice, 2 and 10 keV, strut vs node (in.lattice)
              06_bulk10keV - 10 keV bulk baseline, seeds 1-2
              07_thick_struts - 20 nm strut network, four 10 keV cascades per run (in.multi)
+             08_sponge    - random nanoporous sponge, ~10 nm ligaments, four 10 keV cascades
              run_overnight.sh - runs all lattice + 10 keV bulk jobs in order
              run_multi.sh  - builds and runs the large multi-cascade structures on MPI
+             run_overnight2.sh, run_overnight3.sh - extra bulk seeds, sponge, and KMC batches
 figures/     plots, OVITO renders, and cascade animations
 ```
 
@@ -68,6 +75,7 @@ cd ../.. && python scripts/count_defects.py
 NP=8 bash lammps/run_multi.sh       # large structures (needs lmp_mpi + Homebrew open-mpi)
 python scripts/analyze_multi.py
 python scripts/kmc.py               # KMC on every MD run (~10 min)
+python scripts/kmc_accumulate.py --eb 0 0.3   # damage build-up (~1 h)
 ```
 
 SRIM settings for both runs: target W, 1200 Å, 19.25 g/cm³; E_d = 90 eV
@@ -188,7 +196,7 @@ nodes every 20 nm (~59% porosity, ~207,000 atoms), built with `in.lattice`. The 
 starts either in the middle of a strut (A) or at the center of a node (B). Atoms
 more than 7 nm from the PKA are thermostatted, so heat leaves through the network
 in all directions. A 10 keV bulk baseline (15.2 nm box, ~221,000 atoms) was added
-for comparison. 2 keV runs: 15 ps, 3 seeds; 10 keV runs: 20 ps, 2 seeds.
+for comparison. 2 keV runs: 15 ps, 3 seeds; 10 keV runs: 20 ps, 2 seeds (6 for bulk).
 
 "Core" = inside the metal; "surface" = within 5 Å of a free surface. A surface
 site is one with fewer than 14 neighbors inside 3.8 Å (1st + 2nd shells).
@@ -198,7 +206,7 @@ site is one with fewer than 14 neighbors inside 3.8 Å (1st + 2nd shells).
 | 2 keV bulk | 5 | 3.2 / 3.2 | 0 / 0 | 3.2 |
 | 2 keV lattice, strut (A) | 3 | 3.3 / 3.3 | 1.3 / 1.3 | 4.7 |
 | 2 keV lattice, node (B) | 3 | 2.3 / 2.3 | 0.7 / 0.7 | 3.0 |
-| 10 keV bulk | 2 | 6.5 / 6.5 | 0 / 0 | 6.5 |
+| 10 keV bulk | 6 | 9.0 / 9.0 | 0 / 0 | 9.0 (6, 7, 6, 9, 18, 8) |
 | 10 keV lattice, strut (A) | 2 | 55.5 / 1.0 | 74.5 / 129 | 130 (97, 163) |
 | 10 keV lattice, node (B) | 2 | 17.0 / 5.5 | 6.5 / 18 | 23.5 (8, 39) |
 
@@ -240,9 +248,42 @@ from the others, 20 ps each. Run on 8 MPI cores.
 
 **Thick ligaments fixed the surface damage.** None of the four cascades put a
 single defect at a surface, versus ~130 displaced atoms per cascade in the 10 nm
-struts. But the interior damage (~10 per cascade) was no lower than bulk (6.5, from
-only 2 bulk seeds, so the difference may be scatter). Once the ligament is much
-larger than the cascade, the cascade behaves like it is in bulk.
+struts. The interior damage (~10 per cascade) matched bulk (9.0 ± 4.6 over 6
+seeds). Once the ligament is much larger than the cascade, the cascade behaves like
+it is in bulk.
+
+## Random nanoporous sponge (realistic structure) at 10 keV
+
+**Setup:** real nanoporous metals made by dealloying are random, not a neat
+lattice. `scripts/build_structure.py sponge` builds one with the leveled-wave
+method: 33 random plane waves with a 16 nm wavelength, cut at 50% porosity, in a
+40 nm periodic box (~2.0 million atoms). Ligaments are ~10 nm across (6-11 nm),
+the same size as the strut lattice. Four 10 keV cascades were started at random
+atoms (24-28 nm apart), so they sample the structure fairly, surfaces included.
+
+![Random nanoporous W sponge with cascade damage](figures/sponge_defects.png)
+
+*The sponge drawn as a see-through surface, with the defects left by the four
+10 keV cascades: vacancies red, interstitials blue. Most interstitials ended up
+scattered on pore surfaces. Rendered with `scripts/render_sponge.py`.*
+
+![3 nm slice through the sponge](figures/sponge_slice.png)
+
+*A 3 nm slice through the most damaged cascade (lower left), like an SEM
+cross-section of a dealloyed nanoporous metal.*
+
+| Cascade | Distance to nearest surface | Core vac / int | Surface vac / int | Total vacancies |
+|---|---|---|---|---|
+| 1 | 2.3 nm | 52 / 2 | 97 / 122 | 149 |
+| 2 | 1.8 nm | 10 / 9 | 6 / 6 | 16 |
+| 3 | 0.0 nm | 44 / 3 | 94 / 110 | 138 |
+| 4 | 1.5 nm | 12 / 2 | 8 / 17 | 20 |
+
+**The random structure behaved like the strut lattice.** Two of the four cascades
+tore up a ligament surface (~140-150 vacancies, like the 10 nm struts' ~130); the
+other two left ~2x bulk damage. Either way, almost all interstitials left the metal
+and vacancies were stranded inside it. So the idealized lattice was a fair model of
+a real ~10 nm nanoporous structure.
 
 # Part 3: Kinetic Monte Carlo (KMC)
 
@@ -281,7 +322,7 @@ away takes 40,000x longer to reach.
 |---|---|---|---|---|---|
 | Bulk, 2 keV | 3.2 | 92% | 86% | 80% | 78% |
 | Pore, 2 keV | 7.7 | 98% | 65% | 11% | 0% |
-| Bulk, 10 keV | 6.5 | 98% | 74% | 92% | 85% |
+| Bulk, 10 keV | 9.0 | 93% | 79% | 87% | 82% |
 | 10 nm strut, 10 keV | 76 | 100% | 72% | 1% | 0% |
 | Node, 10 keV | 19 | 92% | 84% | 5% | 0% |
 
@@ -299,15 +340,51 @@ along a single <111> line, they usually miss the vacancies, even at 300 K. This 
 the "production bias" seen in real W: the fast interstitials leave, the vacancies
 stay behind and later cluster into voids.
 
+## Damage build-up under continuous irradiation (KMC v2)
+
+`scripts/kmc_accumulate.py` keeps adding 10 keV cascades (taken from the MD runs
+and moved to random equivalent positions) at 10⁻³ dpa/s, an ion-beam dose rate,
+up to 0.03 dpa. New interstitials can now recombine with vacancies left by earlier
+cascades. Bulk gets a grain-boundary sink 1 µm away (mean-field). Vacancy hops use
+rejection KMC. Run with no vacancy binding (E_b = 0) and with 0.3 eV per broken
+vacancy-vacancy bond, so vacancies can cluster.
+
+Vacancies left in the metal (appm; mean of 2 seeds at 0.03 dpa unless noted):
+
+| | 600 K | 700 K | 800 K | 900 K | 1000 K |
+|---|---|---|---|---|---|
+| Bulk, E_b = 0 | 1,850 | 1,530 | 1,200 | | |
+| **Network, E_b = 0** | 23,300 | 6,400 | **160** | | |
+| Bulk, E_b = 0.3 eV | 1,840 | 1,800 | 2,130 | 2,450 | 830* |
+| **Network, E_b = 0.3 eV** | 22,950 | 22,300 | 20,500 | 6,300* | **410*** |
+
+\* one seed; the run hit its step limit early (0.015-0.020 dpa instead of 0.03).
+
+![Vacancy build-up](figures/kmc_accumulate.png)
+
+**Without clustering, the crossover is between 700 and 800 K.** Below it, the
+network piles up 4-12x more vacancies than bulk. At 800 K, vacancies reach the
+ligament surfaces between cascades and the network ends up with ~7x fewer.
+
+**With clustering, the crossover moves to ~1000 K.** Bound vacancies get stuck in
+clusters before reaching a surface, so the network stays bad through 900 K and
+only wins (~2x fewer than bulk) at 1000 K. Real small vacancy clusters in W are
+thought to bind more weakly than 0.3 eV per bond, so the true answer is likely
+in between; it needs cluster energies from DFT or from the MD potential.
+
 ## Is nanoporous W a good idea for fusion?
 
-It depends on temperature. At room temperature, no: surfaces strip interstitials
-away and strand vacancies, leaving far more damage than bulk. At fusion first-wall
-temperatures (roughly 800-1300 K), possibly yes: vacancies migrate and the nearby
-surfaces absorb them, while bulk W has to wait for vacancies to reach grain
-boundaries ~1 µm away. The ligaments still have to be thick enough to survive the
-cascades: fusion neutrons make W recoils of up to ~300 keV that break into roughly
-10-30 keV subcascades, which wreck 10 nm ligaments but not 20 nm ones.
+It depends on temperature. Below ~700-800 K, no: surfaces strip interstitials away
+and strand vacancies, and under continuous irradiation the network piles up 4-12x
+more vacancies than bulk. Above the crossover, possibly yes: vacancies reach the
+nearby surfaces and the network ends up cleaner than bulk, whose nearest sinks
+(grain boundaries) are ~1 µm away. How hot it must be depends on vacancy
+clustering: ~800 K if vacancies move alone, ~1000 K if they bind into clusters.
+Fusion first walls run at roughly 800-1300 K, so the answer is "maybe, near the
+top of that range." The ligaments also have to survive the cascades: fusion
+neutrons make W recoils of up to ~300 keV that split into roughly 10-30 keV
+subcascades, which tear up ~10 nm ligaments (lattice or random sponge) but not
+20 nm ones.
 
 Open concerns: helium binds to vacancies and could form bubbles before the
 vacancies reach a surface; absorbing vacancies moves surface atoms, so ligaments
@@ -318,15 +395,18 @@ dense W.
 
 - One interatomic potential (Zhou EAM); results should be checked with a second one.
 - MD covers 15-20 ps only; the long-time behavior comes from the simple KMC model.
-- KMC model: single cascades (no damage build-up from many cascades), no helium,
-  no vacancy-vacancy binding (E_b = 0; `--eb` turns it on), interstitials treated
-  as single crowdions (no clusters or loops), the 15 nm escape distance for
-  interstitials is a stand-in for real sinks, and bulk has no grain boundaries.
-  Rates use textbook barriers (1.7 eV vacancy migration), not values fit to the
-  MD potential.
-- Few seeds (5 bulk, 3 pore and 2 keV lattice, 2 for 10 keV, 1 per wire, 1 run of
-  4 cascades for 20 nm struts); seed-to-seed spread is large, especially for 10 keV
-  nodes. The 10 keV bulk baseline (2 seeds) is the weakest comparison.
+- KMC model: no helium; vacancy binding is a simple pair model (E_b = 0 or 0.3 eV
+  per bond) rather than real cluster energies; interstitials are single crowdions
+  (no clusters or loops); the 15 nm interstitial escape distance and the mean-field
+  grain-boundary sink stand in for real sinks; build-up runs use an ion-beam dose
+  rate (10⁻³ dpa/s, ~10,000x a reactor) and reach only 0.03 dpa; some hot runs with
+  clustering stopped early at their step limit. Rates use textbook barriers (1.7 eV
+  vacancy migration), not values fit to the MD potential.
+- Vacancy counts above ~1% (the 600-700 K network runs) are unphysical: real
+  ligaments would form voids or collapse long before that.
+- Few seeds (5 bulk 2 keV, 6 bulk 10 keV, 3 pore and 2 keV lattice, 2 for 10 keV
+  lattice, 1 per wire, 1 run of 4 cascades each for 20 nm struts and the sponge);
+  seed-to-seed spread is large, especially for 10 keV nodes and the sponge.
 - Surface counts may include thermal surface hopping at ~300 K, not just cascade
   damage; a no-kick control run is needed to measure this background.
 - The 10 keV strut runs ended slightly warm (~350 K).
@@ -336,12 +416,13 @@ dense W.
 
 ## Next steps
 
-- KMC with many cascades over time (a real dose rate) to compare steady-state
-  vacancy buildup in nanoporous vs bulk W
+- Real vacancy-cluster binding energies (DFT literature or the MD potential) to pin
+  down where the crossover is
 - Add helium to the KMC: do vacancies reach a surface before He traps them?
-- Vacancy clustering (`--eb`) and grain boundaries ~1 µm away in bulk
-- More 10 keV bulk seeds, so the thick-ligament comparison is solid
-- A realistic random sponge: bicontinuous nanoporous W like Worden & Hin (2026)
+- Reactor dose rates (~10⁻⁷ dpa/s) and higher doses, likely needing a faster
+  (object KMC or rate-theory) model
+- Thicker random sponges (~20 nm ligaments), which need a much larger box
+- Check key cascades with a second interatomic potential
 
 ## References
 
