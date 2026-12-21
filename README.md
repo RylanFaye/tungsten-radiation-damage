@@ -20,13 +20,15 @@ at high temperature, and where the switch happens depends on how strongly
 vacancies cluster. Right after a cascade (MD), free surfaces pull interstitials out
 of the metal and strand the vacancies, so a 10 nm ligament keeps ~76 vacancies per
 10 keV cascade versus ~9 in bulk. Under continuous irradiation (KMC), those
-vacancies pile up 4-12x faster than in bulk at 600-700 K, but above ~800 K they
-reach the nearby surfaces and the network ends up with ~7x fewer vacancies than
-bulk. If vacancies bind into clusters, they get stuck before reaching a surface
-and the crossover moves up to ~1000 K. A realistic random nanoporous structure
+vacancies pile up 5-10x faster than in bulk at 600-700 K, but above a crossover
+temperature of **~750 K** they reach the nearby surfaces and the network ends up
+with far fewer vacancies than bulk. If vacancies bind into clusters, they get
+stuck before reaching a surface and the crossover moves up to **~960 K**. A realistic random nanoporous structure
 with ~10 nm ligaments behaved like the idealized strut lattice: about half of
 10 keV cascades tore up a ligament surface. 20 nm ligaments survive them with
 bulk-like damage.
+
+![When nanoporous W beats bulk W](figures/kmc_crossover.png)
 
 ![KMC summary](figures/kmc_summary.png)
 
@@ -47,6 +49,7 @@ scripts/     srim_to_dpa.py    - one SRIM run -> NRT dpa and ion concentration v
              kmc.py            - kinetic Monte Carlo of defects after each MD run (300-1000 K)
              kmc_accumulate.py - KMC damage build-up from many cascades at a fixed dose rate
              render_sponge.py  - renders the sponge as a see-through surface with its cascade defects
+             plot_crossover.py - crossover plot from the KMC temperature scan
 lammps/      01_perfect   - perfect-crystal check (in.perfect)
              02_cascade   - bulk cascades, seeds 1-5 (in.cascade)
              03_nanowire  - nanowire cascades, D = 4, 6, 10 nm (in.nanowire)
@@ -58,6 +61,7 @@ lammps/      01_perfect   - perfect-crystal check (in.perfect)
              run_overnight.sh - runs all lattice + 10 keV bulk jobs in order
              run_multi.sh  - builds and runs the large multi-cascade structures on MPI
              run_overnight2.sh, run_overnight3.sh - extra bulk seeds, sponge, and KMC batches
+             run_kmc_scan.sh - KMC temperature scan for the crossover (runs jobs in parallel)
 figures/     plots, OVITO renders, and cascade animations
 ```
 
@@ -76,6 +80,8 @@ NP=8 bash lammps/run_multi.sh       # large structures (needs lmp_mpi + Homebrew
 python scripts/analyze_multi.py
 python scripts/kmc.py               # KMC on every MD run (~10 min)
 python scripts/kmc_accumulate.py --eb 0 0.3   # damage build-up (~1 h)
+NJ=8 bash lammps/run_kmc_scan.sh    # crossover scan, 72 runs in parallel (~6-8 h)
+python scripts/plot_crossover.py
 ```
 
 SRIM settings for both runs: target W, 1200 Å, 19.25 g/cm³; E_d = 90 eV
@@ -325,6 +331,7 @@ away takes 40,000x longer to reach.
 | Bulk, 10 keV | 9.0 | 93% | 79% | 87% | 82% |
 | 10 nm strut, 10 keV | 76 | 100% | 72% | 1% | 0% |
 | Node, 10 keV | 19 | 92% | 84% | 5% | 0% |
+| Random sponge, 10 keV | 44 per cascade | 98% | 56% | 3% | 0% |
 
 ![Vacancies vs time](figures/kmc_vacancies_vs_time.png)
 
@@ -362,15 +369,43 @@ Vacancies left in the metal (appm; mean of 2 seeds at 0.03 dpa unless noted):
 
 ![Vacancy build-up](figures/kmc_accumulate.png)
 
-**Without clustering, the crossover is between 700 and 800 K.** Below it, the
-network piles up 4-12x more vacancies than bulk. At 800 K, vacancies reach the
-ligament surfaces between cascades and the network ends up with ~7x fewer.
+## Finding the crossover temperature
 
-**With clustering, the crossover moves to ~1000 K.** Bound vacancies get stuck in
-clusters before reaching a surface, so the network stays bad through 900 K and
-only wins (~2x fewer than bulk) at 1000 K. Real small vacancy clusters in W are
-thought to bind more weakly than 0.3 eV per bond, so the true answer is likely
-in between; it needs cluster energies from DFT or from the MD potential.
+To pin down where nanoporous W starts to win, the build-up KMC was rerun at nine
+temperatures (600-1050 K), for both systems, with and without vacancy binding, two
+seeds each (72 runs, `lammps/run_kmc_scan.sh`), and compared at the same dose,
+0.015 dpa (`scripts/plot_crossover.py`).
+
+![When nanoporous W beats bulk W](figures/kmc_crossover.png)
+
+Vacancies in the metal at 0.015 dpa (appm):
+
+| T (K) | Bulk, no binding | Network, no binding | Bulk, E_b = 0.3 eV | Network, E_b = 0.3 eV |
+|---|---|---|---|---|
+| 600 | 1,250 | 13,000 | 1,290 | 13,000 |
+| 700 | 1,100 | 5,500 | 1,180 | 12,200 |
+| 750 | 990 | 1,030 | 1,120 | 10,600 |
+| 800 | 840 | 145 | 1,220 | 11,500 |
+| 850 | 820 | 7 | 1,280 | 8,900 |
+| 900 | 670 | 0 | 1,370 | 5,400 |
+| 950 | 500 | 0 | 1,250 | 1,560 |
+| 1000 | 300 | 0 | 720 | 220 |
+| 1050 | 190 | 0 | 190 | 0 |
+
+**Without clustering, the crossover is ~750 K.** Below it, the network piles up 5-10x
+more vacancies than bulk. Above it, vacancies reach the ligament surfaces between
+cascades: by 850 K the network is nearly clean (7 appm vs 820 in bulk), and from
+900 K up it keeps none at all.
+
+**With clustering, the crossover moves to ~960 K.** Bound vacancies get stuck in
+clusters before reaching a surface, so the network stays 4-10x worse than bulk up
+to 900 K and only wins at 1000 K (220 vs 720 appm). Real small vacancy clusters in
+W are thought to bind more weakly than 0.3 eV per bond, so the true crossover is
+likely between 750 and 960 K; pinning it down needs cluster energies from DFT or
+from the MD potential.
+
+Bulk also improves at the highest temperatures, as vacancies start reaching its
+grain boundaries 1 µm away, but the network clears them first.
 
 ## Is nanoporous W a good idea for fusion?
 
@@ -379,9 +414,9 @@ and strand vacancies, and under continuous irradiation the network piles up 4-12
 more vacancies than bulk. Above the crossover, possibly yes: vacancies reach the
 nearby surfaces and the network ends up cleaner than bulk, whose nearest sinks
 (grain boundaries) are ~1 µm away. How hot it must be depends on vacancy
-clustering: ~800 K if vacancies move alone, ~1000 K if they bind into clusters.
-Fusion first walls run at roughly 800-1300 K, so the answer is "maybe, near the
-top of that range." The ligaments also have to survive the cascades: fusion
+clustering: ~750 K if vacancies move alone, ~960 K if they bind into clusters.
+Fusion first walls run at roughly 800-1300 K, so most of that range is above the
+crossover either way, but the cooler parts of a wall would be worse off than bulk. The ligaments also have to survive the cascades: fusion
 neutrons make W recoils of up to ~300 keV that split into roughly 10-30 keV
 subcascades, which tear up ~10 nm ligaments (lattice or random sponge) but not
 20 nm ones.

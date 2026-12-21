@@ -265,6 +265,9 @@ def main():
     ap.add_argument("--seeds", nargs="*", type=int, default=[1, 2])
     ap.add_argument("--out", default=".")
     ap.add_argument("--tag", default="", help="suffix for the output file names")
+    ap.add_argument("--max-steps", type=float, default=3e8,
+                    help="KMC step limit per run (a run stops early if it hits it)")
+    ap.add_argument("--no-plot", action="store_true")
     args = ap.parse_args()
 
     root, out = Path(args.root), Path(args.out)
@@ -279,7 +282,8 @@ def main():
                 for seed in args.seeds:
                     t0 = time.time()
                     tot, samples = simulate(base, lib, T, args.rate, args.dose,
-                                            args.grain, eb, seed)
+                                            args.grain, eb, seed,
+                                            max_steps=int(args.max_steps))
                     print(f"  T={T:4.0f} K  eb={eb:.2f}  seed={seed}  "
                           f"cascades={tot['cascades']:4d}  vacancies left="
                           f"{tot['vac_left']:5d} ({tot['appm']:7.1f} appm)  "
@@ -298,6 +302,14 @@ def main():
         w.writeheader()
         w.writerows(rows)
     print(f"\nWrote {out / 'data' / f'kmc_accumulate{args.tag}.csv'}")
+    with open(out / "data" / f"kmc_accumulate{args.tag}_curves.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["system", "T", "eb", "seed", "dose", "vacancies", "appm"])
+        for name, T, eb, seed, samp in curves:
+            for d, n, appm in samp:
+                w.writerow([name, T, eb, seed, f"{d:.5f}", n, f"{appm:.1f}"])
+    if args.no_plot:
+        return
     plot(curves, args, out / "figures" / f"kmc_accumulate{args.tag}.png")
 
 

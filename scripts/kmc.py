@@ -68,6 +68,7 @@ DEFAULT_RUNS = [
     ("10 nm strut, 10 keV", "05_lattice/10keV_A_seed2"),
     ("node, 10 keV", "05_lattice/10keV_B_seed1"),
     ("node, 10 keV", "05_lattice/10keV_B_seed2"),
+    ("sponge, 10 keV", "08_sponge/L40_lam16_seed1"),
 ]
 
 
@@ -113,7 +114,12 @@ def load_md(run):
 
     vac = ijk[occ == 0]
     sia = np.repeat(ijk[occ >= 2], occ[occ >= 2] - 1, axis=0)
-    return dict(M=M, h=h, metal=metal, surface=surface, vac=vac, sia=sia)
+    # runs with several cascades in one box (points.txt) are reported per cascade
+    n_casc = 1
+    if (run / "points.txt").exists():
+        n_casc = sum(1 for l in open(run / "points.txt") if l.strip() and not l.startswith("#"))
+    return dict(M=M, h=h, metal=metal, surface=surface, vac=vac, sia=sia,
+                n_cascades=n_casc)
 
 
 # ---------------------------------------------------------------- stage 1
@@ -221,7 +227,8 @@ def simulate(sys_, T, tmax, eb, seed):
     v_core = [v for v in sys_["vac"] if not surface[tuple(v)]]
     for v in v_core:
         vacgrid[tuple(v)] += 1
-    res = dict(vac_start=len(v_core), sia_start=len(sys_["sia"]))
+    res = dict(vac_start=len(v_core), sia_start=len(sys_["sia"]),
+               n_cascades=sys_.get("n_cascades", 1))
     s1, t1 = run_sias(sys_, vacgrid, T, rng)
     res.update(s1)
     res["vac_after_sias"] = int(vacgrid.sum())
@@ -318,12 +325,12 @@ def summarize(rows, args, path):
     v0, frac = {}, {}
     for lab in labels:
         rr = [r for r in rows if r["label"] == lab]
-        starts = {r["run"]: r["vac_start"] for r in rr}
+        starts = {r["run"]: r["vac_start"] / r["n_cascades"] for r in rr}
         v0[lab] = (np.mean(list(starts.values())), np.std(list(starts.values())),
                    len(starts))
         line = f"{lab:16s} {v0[lab][0]:6.1f}+-{v0[lab][1]:<4.1f}"
         for T in temps:
-            left = np.array([r["vac_left"] for r in rr if r["T"] == T], float)
+            left = np.array([r["vac_left"] / r["n_cascades"] for r in rr if r["T"] == T])
             f = np.array([r["vac_left"] / r["vac_start"] * 100 if r["vac_start"]
                           else np.nan for r in rr if r["T"] == T])
             frac[lab, T] = (np.nanmean(f), np.nanstd(f))
