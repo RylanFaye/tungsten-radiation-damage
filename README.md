@@ -416,10 +416,15 @@ nearby surfaces and the network ends up cleaner than bulk, whose nearest sinks
 (grain boundaries) are ~1 µm away. How hot it must be depends on vacancy
 clustering: ~750 K if vacancies move alone, ~960 K if they bind into clusters.
 Fusion first walls run at roughly 800-1300 K, so most of that range is above the
-crossover either way, but the cooler parts of a wall would be worse off than bulk. The ligaments also have to survive the cascades: fusion
-neutrons make W recoils of up to ~300 keV that split into roughly 10-30 keV
-subcascades, which tear up ~10 nm ligaments (lattice or random sponge) but not
-20 nm ones.
+crossover either way, but the cooler parts of a wall would be worse off than bulk. The ligaments also have to survive the cascades. Fusion
+neutrons (14.1 MeV) can give a W atom at most ~2% of their energy, so recoils reach
+up to ~300 keV. In SRIM, 100 W ions at 300 keV all passed straight through a 20 nm W
+layer, spreading damage ~10 nm to each side: the largest recoils can span a whole
+20 nm ligament. Typical recoils are much smaller. An OpenMC test (14.1 MeV neutrons
+in a 10 cm W sphere) gave ~18 keV of damage energy per collision for neutrons near
+14 MeV and ~2 keV for neutrons below 1 MeV. So ~10 nm ligaments are torn up by
+typical cascades, while 20 nm ligaments survive typical cascades but not the rare
+highest-energy recoils.
 
 Open concerns: helium binds to vacancies and could form bubbles before the
 vacancies reach a surface; absorbing vacancies moves surface atoms, so ligaments
@@ -446,6 +451,8 @@ dense W.
   damage; a no-kick control run is needed to measure this background.
 - The 10 keV strut runs ended slightly warm (~350 K).
 - One pore size, one PKA energy, one PKA position.
+- MD used 10 keV cascades only. Fusion neutrons make W recoils up to ~300 keV, and SRIM
+  shows those can span a full 20 nm ligament; that case has not been run in MD.
 - The near-match to NRT depends on E_d = 90 eV, which is not exactly this potential's
   own displacement threshold.
 
