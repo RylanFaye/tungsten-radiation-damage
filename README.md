@@ -1,5 +1,7 @@
 # Radiation damage in tungsten: SRIM, molecular dynamics, and kinetic Monte Carlo
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25610292.svg)](https://doi.org/10.5281/zenodo.25610292)
+
 Simulations of radiation damage in tungsten, the leading plasma-facing material
 for fusion reactors, in three parts:
 
@@ -494,4 +496,4 @@ dense W.
 
 ## License and citation
 
-Code is released under the MIT License (see `LICENSE`). If you use this work, please cite it using the "Cite this repository" button on GitHub (from `CITATION.cff`).
+Code is released under the MIT License (see `LICENSE`). If you use this work, please cite it using the "Cite this repository" button on GitHub (from `CITATION.cff`), or cite the archived version: https://doi.org/10.5281/zenodo.25610292
