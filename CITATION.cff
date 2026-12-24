@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Radiation damage in bulk and nanoporous tungsten: SRIM, molecular dynamics and kinetic Monte Carlo"
+authors:
+  - family-names: Faye
+    given-names: Rylan
+    affiliation: "University of Tennessee, Knoxville"
+version: 1.0.0
+date-released: 2026-12-24
+license: MIT
+repository-code: "https://github.com/RylanFaye/tungsten-radiation-damage"
+keywords:
+  - tungsten
+  - nanoporous metals
+  - radiation damage
+  - fusion materials
+  - molecular dynamics
+  - kinetic Monte Carlo
+abstract: >-
+  Simulation study of whether nanoporous tungsten tolerates radiation damage
+  better than bulk tungsten for fusion first walls. SRIM, LAMMPS collision
+  cascades (bulk, nanowires, strut lattices and a random sponge) and kinetic
+  Monte Carlo of damage build-up find a crossover temperature (about 750 K
+  without vacancy clustering, about 960 K with it) below which nanoporous
+  tungsten retains more damage than bulk and above which it retains less.

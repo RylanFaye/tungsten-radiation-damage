@@ -491,3 +491,7 @@ dense W.
   *Int. J. Refract. Met. Hard Mater.* 134 (2026) 107462.
 - R. Díaz-Rodríguez et al., "Highly porous tungsten for plasma-facing applications
   in nuclear fusion power plants," *Nucl. Fusion* 60 (2020) 096017.
+
+## License and citation
+
+Code is released under the MIT License (see `LICENSE`). If you use this work, please cite it using the "Cite this repository" button on GitHub (from `CITATION.cff`).
