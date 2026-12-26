@@ -420,10 +420,10 @@ clustering: ~750 K if vacancies move alone, ~960 K if they bind into clusters.
 Fusion first walls run at roughly 800-1300 K, so most of that range is above the
 crossover either way, but the cooler parts of a wall would be worse off than bulk. The ligaments also have to survive the cascades. Fusion
 neutrons (14.1 MeV) can give a W atom at most ~2% of their energy, so recoils reach
-up to ~300 keV. In SRIM (100 W ions at 300 keV), 62 crossed a 20 nm W layer and only
-5 crossed 50 nm, with an average stopping depth of ~23 nm and damage spreading ~10 nm
-to each side: the largest recoils can span a whole 20 nm ligament, but rarely a 50 nm one.
-(An earlier version of this README said all 100 crossed 20 nm. That was wrong.) Typical recoils are much smaller. An OpenMC test (14.1 MeV neutrons
+up to ~300 keV. In SRIM (1,000 W ions at 300 keV, density 19.35 g/cm³; `data/W_300keV_Ed90_20nm`
+and `data/W_300keV_Ed90_50nm`), 664 crossed a 20 nm W layer and only 45 crossed 50 nm,
+with an average stopping depth of ~24 nm and damage spreading ~10 nm to each side: the largest recoils can span a whole 20 nm ligament, but rarely a 50 nm one.
+(An earlier version of this README said all of them crossed 20 nm. That was wrong.) Typical recoils are much smaller. An OpenMC test (14.1 MeV neutrons
 in a 10 cm W sphere) gave ~18 keV of damage energy per collision for neutrons near
 14 MeV and ~2 keV for neutrons below 1 MeV. So ~10 nm ligaments are torn up by
 typical cascades, while 20 nm ligaments survive typical cascades but not the rare
@@ -455,7 +455,7 @@ dense W.
 - The 10 keV strut runs ended slightly warm (~350 K).
 - One pore size, one PKA energy, one PKA position.
 - MD used 10 keV cascades only. Fusion neutrons make W recoils up to ~300 keV, and SRIM
-  shows most of those can span a full 20 nm ligament (62 of 100); that case has not been run in MD.
+  shows most of those can span a full 20 nm ligament (664 of 1,000); that case has not been run in MD.
 - The near-match to NRT depends on E_d = 90 eV, which is not exactly this potential's
   own displacement threshold.
 
