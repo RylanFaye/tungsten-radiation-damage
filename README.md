@@ -21,16 +21,19 @@ for fusion reactors, in three parts:
 at high temperature, and where the switch happens depends on how strongly
 vacancies cluster. Right after a cascade (MD), free surfaces pull interstitials out
 of the metal and strand the vacancies, so a 10 nm ligament keeps ~76 vacancies per
-10 keV cascade versus ~9 in bulk. Under continuous irradiation (KMC), those
-vacancies pile up 5-10x faster than in bulk at 600-700 K, but above a crossover
-temperature of **~750 K** they reach the nearby surfaces and the network ends up
-with far fewer vacancies than bulk. If vacancies bind into clusters, they get
-stuck before reaching a surface and the crossover moves up to **~960 K**. A realistic random nanoporous structure
+10 keV cascade versus ~9 in bulk. Under continuous irradiation at an ion-beam damage
+rate (KMC), the network holds ~5x more vacancies than bulk at 600 K, but above a
+crossover temperature of **~730 K** they reach the nearby surfaces and it ends up with
+far fewer. If vacancies bind into clusters, they get stuck before reaching a surface
+and the crossover moves up to **~910 K**. At a reactor's much slower damage rate the
+crossover is lower, but there the model also says bulk W cleans itself above ~850 K.
+Experiments still find voids in that range, so the model is not reliable at reactor
+rates yet. A realistic random nanoporous structure
 with ~10 nm ligaments behaved like the idealized strut lattice: about half of
 10 keV cascades tore up a ligament surface. 20 nm ligaments survive them with
 bulk-like damage.
 
-![When nanoporous W beats bulk W](figures/kmc_crossover.png)
+![Vacancies left at three damage rates](figures/kmc_fast.png)
 
 ![KMC summary](figures/kmc_summary.png)
 
@@ -50,6 +53,8 @@ scripts/     srim_to_dpa.py    - one SRIM run -> NRT dpa and ion concentration v
              analyze_multi.py  - per-cascade defect counts and surface distance for multi-cascade runs
              kmc.py            - kinetic Monte Carlo of defects after each MD run (300-1000 K)
              kmc_accumulate.py - KMC damage build-up from many cascades at a fixed dose rate
+             kmc_fast.py, kmc_fast.c - much faster version of kmc_accumulate.py, down to reactor dose rates
+             plot_kmc_fast.py  - plots the kmc_fast.py scan
              render_sponge.py  - renders the sponge as a see-through surface with its cascade defects
              plot_crossover.py - crossover plot from the KMC temperature scan
 lammps/      01_perfect   - perfect-crystal check (in.perfect)
@@ -351,6 +356,10 @@ stay behind and later cluster into voids.
 
 ## Damage build-up under continuous irradiation (KMC v2)
 
+> **Correction:** in this section and the next one, cascades in the network could only
+> land at a few fixed spots. That made most of the 600-900 K network counts about 2x
+> too high. See "Faster KMC" below for the corrected numbers.
+
 `scripts/kmc_accumulate.py` keeps adding 10 keV cascades (taken from the MD runs
 and moved to random equivalent positions) at 10⁻³ dpa/s, an ion-beam dose rate,
 up to 0.03 dpa. New interstitials can now recombine with vacancies left by earlier
@@ -409,14 +418,57 @@ from the MD potential.
 Bulk also improves at the highest temperatures, as vacancies start reaching its
 grain boundaries 1 µm away, but the network clears them first.
 
+## Faster KMC: cascades anywhere, down to reactor dose rates
+
+`scripts/kmc_fast.py` runs the same physics in C. It reproduces the results above when
+cascades are restricted to the same spots, and is fast enough for three new things:
+
+- **Cascades land anywhere in the metal.** This is the correction noted above.
+- **20 nm strands.** Cascades within 5 nm of a surface (70% of the metal) use the 10 nm
+  strut MD results, and deeper ones use the bulk and 20 nm MD results.
+- **Dose rates from an ion beam (10⁻³ dpa/s) to a reactor (10⁻⁷ dpa/s)**, up to 0.1 dpa.
+
+![Vacancies left at three damage rates](figures/kmc_fast.png)
+
+Corrected counts at 0.015 dpa and 10⁻³ dpa/s (appm, mean of 2 seeds):
+
+| T (K) | Bulk, no binding | 10 nm | 20 nm | Bulk, E_b = 0.3 eV | 10 nm | 20 nm |
+|---|---|---|---|---|---|---|
+| 600 | 1,290 | 7,020 | 5,340 | 1,250 | 6,560 | 5,570 |
+| 700 | 1,100 | 2,070 | 1,830 | 1,120 | 5,980 | 5,460 |
+| 750 | 1,020 | 600 | 790 | 1,160 | 5,590 | 5,280 |
+| 800 | 920 | 82 | 300 | 1,190 | 6,000 | 4,810 |
+| 850 | 800 | 4 | 85 | 1,410 | 3,900 | 4,040 |
+| 900 | 720 | 0 | 28 | 1,470 | 1,850 | 2,450 |
+| 950 | 520 | 0 | 5 | 1,220 | 630 | 730 |
+| 1000 | 350 | 0 | 1 | 680 | 170 | 150 |
+
+**The crossover moves down a little:** ~730 K without binding (was ~750 K) and ~910 K
+with it (was ~960 K).
+
+**20 nm strands start beating bulk at nearly the same temperature as 10 nm strands**, and
+they survive typical cascades much better.
+
+**Slower damage helps everything.** At 10⁻⁷ dpa/s vacancies have 10,000x longer to leave.
+Without binding, nanoporous W is cleaner than bulk from 600 K up. With binding there is
+no clear winner from 700 K up. Above ~850 K every structure is clean, including bulk.
+
+**That last result does not match experiments.** Neutron-irradiated W contains voids at
+600-1200 °C, or about 870-1470 K, after ~1 dpa ([KIT study](https://publikationen.bibliothek.kit.edu/1000151465/149582032)).
+The model only gives 0.3 eV per bond, so large voids fall apart too easily, and it has no
+helium or transmutation products to hold them together. The 10⁻⁷ dpa/s results show the
+trend with dose rate and are not a reactor prediction.
+
+Two of the 540 runs (20 nm, 700 K, with binding, 10⁻⁷ dpa/s) stopped at 0.08 dpa.
+
 ## Is nanoporous W a good idea for fusion?
 
 It depends on temperature. Below ~700-800 K, no: surfaces strip interstitials away
-and strand vacancies, and under continuous irradiation the network piles up 4-12x
+and strand vacancies, and at an ion-beam damage rate the network holds up to ~5x
 more vacancies than bulk. Above the crossover, possibly yes: vacancies reach the
 nearby surfaces and the network ends up cleaner than bulk, whose nearest sinks
 (grain boundaries) are ~1 µm away. How hot it must be depends on vacancy
-clustering: ~750 K if vacancies move alone, ~960 K if they bind into clusters.
+clustering: ~730 K if vacancies move alone, ~910 K if they bind into clusters.
 Fusion first walls run at roughly 800-1300 K, so most of that range is above the
 crossover either way, but the cooler parts of a wall would be worse off than bulk. The ligaments also have to survive the cascades. Fusion
 neutrons (14.1 MeV) can give a W atom at most ~2% of their energy, so recoils reach
@@ -441,11 +493,10 @@ dense W.
 - KMC model: no helium; vacancy binding is a simple pair model (E_b = 0 or 0.3 eV
   per bond) rather than real cluster energies; interstitials are single crowdions
   (no clusters or loops); the 15 nm interstitial escape distance and the mean-field
-  grain-boundary sink stand in for real sinks; build-up runs use an ion-beam dose
-  rate (10⁻³ dpa/s, ~10,000x a reactor) and reach only 0.03 dpa; some hot runs with
-  clustering stopped early at their step limit. Rates use textbook barriers (1.7 eV
+  grain-boundary sink stand in for real sinks; build-up runs reach only 0.1 dpa; at a
+  reactor dose rate the model misses the voids seen in real neutron-irradiated W. Rates use textbook barriers (1.7 eV
   vacancy migration), not values fit to the MD potential.
-- Vacancy counts above ~1% (the 600-700 K network runs) are unphysical: real
+- Vacancy counts above ~1% (some of the coldest network runs) are unphysical: real
   ligaments would form voids or collapse long before that.
 - Few seeds (5 bulk 2 keV, 6 bulk 10 keV, 3 pore and 2 keV lattice, 2 for 10 keV
   lattice, 1 per wire, 1 run of 4 cascades each for 20 nm struts and the sponge);
@@ -464,8 +515,8 @@ dense W.
 - Real vacancy-cluster binding energies (DFT literature or the MD potential) to pin
   down where the crossover is
 - Add helium to the KMC: do vacancies reach a surface before He traps them?
-- Reactor dose rates (~10⁻⁷ dpa/s) and higher doses, likely needing a faster
-  (object KMC or rate-theory) model
+- Stronger binding for large voids, so the reactor dose rate (~10⁻⁷ dpa/s) runs can be
+  checked against neutron-irradiation experiments
 - Thicker random sponges (~20 nm ligaments), which need a much larger box
 - Check key cascades with a second interatomic potential
 
