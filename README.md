@@ -486,9 +486,13 @@ extra vacancies MD found near surfaces (76 vs 9 per cascade).
 **Thin strands should hold far fewer voids than solid W**, because most vacancies reach a
 surface first. At 0.9 dpa, 20 nm strands hold 16 to 70x less void volume.
 
-Limits: voids are assumed to start as often in a strand as in solid W, nothing past
-0.93 dpa has been checked, and helium, rhenium and voids shrinking at high temperature are
-left out. The measurements come from a fission reactor, which makes far less helium than
+**The 1-year number for solid W is probably too high.** The model keeps growing voids at a
+steady pace, but [W ions at 1350 K](https://conferences.iaea.org/event/403/contributions/35109/attachments/19603/33647/MoD-PMI-presentation-Zibrov.pdf)
+gave 0.12% void volume at 0.1 dpa, 0.35% at 0.5 dpa and only 0.46% at 2.3 dpa, so growth
+levels off.
+
+Limits: voids are assumed to start as often in a strand as in solid W, and helium, rhenium
+and voids shrinking at high temperature are left out. The measurements come from a fission reactor, which makes far less helium than
 fusion would. Data: [KIT study](https://publikationen.bibliothek.kit.edu/1000151465/149582032).
 
 ## Is nanoporous W a good idea for fusion?
