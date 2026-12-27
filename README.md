@@ -56,6 +56,7 @@ scripts/     srim_to_dpa.py    - one SRIM run -> NRT dpa and ion concentration v
              kmc_fast.py, kmc_fast.c - much faster version of kmc_accumulate.py, down to reactor dose rates
              plot_kmc_fast.py  - plots the kmc_fast.py scan
              void_growth.py    - void growth in solid W vs strands, matched to neutron-irradiation data
+             strand_heat.py    - how fast hot strands merge and thicken, set by tungsten fuzz experiments
              render_sponge.py  - renders the sponge as a see-through surface with its cascade defects
              plot_crossover.py - crossover plot from the KMC temperature scan
 lammps/      01_perfect   - perfect-crystal check (in.perfect)
@@ -494,6 +495,29 @@ levels off.
 Limits: voids are assumed to start as often in a strand as in solid W, and helium, rhenium
 and voids shrinking at high temperature are left out. The measurements come from a fission reactor, which makes far less helium than
 fusion would. Data: [KIT study](https://publikationen.bibliothek.kit.edu/1000151465/149582032).
+
+## Do thin strands survive the heat?
+
+Atoms crawl along hot surfaces, so thin strands slowly merge and thicken.
+`scripts/strand_heat.py` uses the standard surface-diffusion rule (thickness to the 4th
+power grows with time) with 3.14 eV [measured on tungsten tips](https://doi.org/10.1103/PhysRev.119.85).
+The speed is set by tungsten fuzz baked at 1273 K ([Wong et al. 2020](https://doi.org/10.1016/j.nme.2020.100730)).
+It agrees with that paper's 40 minute bakes that were not used in the fit: barely changed at
+1073 K, starting to shrink at 1173 K and gone at 1423 K.
+
+![Strand thickening](figures/strand_heat.png)
+
+| 20 nm strands | Starts to thicken after | Thickness after 1 year |
+|---|---|---|
+| 850 K | 4 to 60 years | 20 to 21 nm |
+| 900 K | 5 months to 6 years | 21 to 27 nm |
+| 950 K | 18 days to 9 months | 25 to 43 nm |
+| 1000 K | 3 days to 6 weeks | 35 to 68 nm |
+| 1100 K | 3 hours to 2 days | 77 to 152 nm |
+
+**20 nm strands should stay thin up to about 850-900 K, not 1000 K.** The range comes from
+fuzz strand widths (30-50 nm). Radiation, helium and hydrogen on the surface could speed
+this up or slow it down and are not included.
 
 ## Is nanoporous W a good idea for fusion?
 
