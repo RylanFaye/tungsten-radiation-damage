@@ -55,6 +55,7 @@ scripts/     srim_to_dpa.py    - one SRIM run -> NRT dpa and ion concentration v
              kmc_accumulate.py - KMC damage build-up from many cascades at a fixed dose rate
              kmc_fast.py, kmc_fast.c - much faster version of kmc_accumulate.py, down to reactor dose rates
              plot_kmc_fast.py  - plots the kmc_fast.py scan
+             void_growth.py    - void growth in solid W vs strands, matched to neutron-irradiation data
              render_sponge.py  - renders the sponge as a see-through surface with its cascade defects
              plot_crossover.py - crossover plot from the KMC temperature scan
 lammps/      01_perfect   - perfect-crystal check (in.perfect)
@@ -460,6 +461,35 @@ helium or transmutation products to hold them together. The 10⁻⁷ dpa/s resul
 trend with dose rate and are not a reactor prediction.
 
 Two of the 540 runs (20 nm, 700 K, with binding, 10⁻⁷ dpa/s) stopped at 0.08 dpa.
+
+## Do strands stop voids from growing?
+
+Since the KMC loses voids that real tungsten keeps, `scripts/void_growth.py` starts from
+the measurements instead. Voids are given the measured spacing, and loose vacancies either
+reach a void or a surface. One number is fitted: 0.50% of displaced atoms end up as loose
+vacancies, set so solid W matches 0.44% void volume at 900 °C and 0.9 dpa. With that same
+number the model gives 0.41 to 0.45% at 600, 1000, 1100 and 1200 °C, against 0.32 to 0.91%
+measured, so it is good to about a factor of 2.
+
+![Void growth](figures/void_growth.png)
+
+| | Void volume at 0.9 dpa | After 1 year (3.3 dpa, extrapolated) |
+|---|---|---|
+| Solid W | 0.44% | 1.6% |
+| 50 nm strands | 0.03 to 0.12% | 0.1 to 0.7% |
+| 20 nm strands | 0.006 to 0.03% | 0.02 to 0.14% |
+| 10 nm strands | 0.004 to 0.01% | 0.006 to 0.03% |
+
+The low number gives strands the same vacancy supply as solid W. The high number adds the
+extra vacancies MD found near surfaces (76 vs 9 per cascade).
+
+**Thin strands should hold far fewer voids than solid W**, because most vacancies reach a
+surface first. At 0.9 dpa, 20 nm strands hold 16 to 70x less void volume.
+
+Limits: voids are assumed to start as often in a strand as in solid W, nothing past
+0.93 dpa has been checked, and helium, rhenium and voids shrinking at high temperature are
+left out. The measurements come from a fission reactor, which makes far less helium than
+fusion would. Data: [KIT study](https://publikationen.bibliothek.kit.edu/1000151465/149582032).
 
 ## Is nanoporous W a good idea for fusion?
 
