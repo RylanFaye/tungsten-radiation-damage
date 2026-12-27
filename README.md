@@ -25,15 +25,15 @@ of the metal and strand the vacancies, so a 10 nm ligament keeps ~76 vacancies p
 rate (KMC), the network holds ~5x more vacancies than bulk at 600 K, but above a
 crossover temperature of **~730 K** they reach the nearby surfaces and it ends up with
 far fewer. If vacancies bind into clusters, they get stuck before reaching a surface
-and the crossover moves up to **~910 K**. At a reactor's much slower damage rate the
-crossover is lower, but there the model also says bulk W cleans itself above ~850 K.
-Experiments still find voids in that range, so the model is not reliable at reactor
-rates yet. A realistic random nanoporous structure
+and the crossover moves up to **~910 K**. At a reactor's much slower damage rate, hot bulk W
+fills with voids instead. Starting from the void spacing measured in neutron-irradiated W,
+bulk holds 3,700 to 4,500 vacancies per million atoms in voids at 873-1473 K and 20 nm strands
+hold 18 to 390. A realistic random nanoporous structure
 with ~10 nm ligaments behaved like the idealized strut lattice: about half of
 10 keV cascades tore up a ligament surface. 20 nm ligaments survive them with
 bulk-like damage.
 
-![Vacancies left at three damage rates](figures/kmc_fast.png)
+![Vacancies left in solid tungsten and strands](figures/kmc_fast.png)
 
 ![KMC summary](figures/kmc_summary.png)
 
@@ -52,13 +52,13 @@ scripts/     srim_to_dpa.py    - one SRIM run -> NRT dpa and ion concentration v
              build_structure.py - builds large porous structures (strut lattice or random sponge)
              analyze_multi.py  - per-cascade defect counts and surface distance for multi-cascade runs
              kmc.py            - kinetic Monte Carlo of defects after each MD run (300-1000 K)
-             kmc_accumulate.py - KMC damage build-up from many cascades at a fixed dose rate
-             kmc_fast.py, kmc_fast.c - much faster version of kmc_accumulate.py, down to reactor dose rates
-             plot_kmc_fast.py  - plots the kmc_fast.py scan
+             kmc_fast.py, kmc_fast.c - KMC damage build-up from many cascades at an ion-beam dose rate
+             kmc_voids.py, kmc_voids.c - KMC at a reactor dose rate, starting with voids at the measured spacing
+             plot_kmc_fast.py  - plots kmc_fast.py and kmc_voids.py together
              void_growth.py    - void growth in solid W vs strands, matched to neutron-irradiation data
              strand_heat.py    - how fast hot strands merge and thicken, set by tungsten fuzz experiments
              render_sponge.py  - renders the sponge as a see-through surface with its cascade defects
-             plot_crossover.py - crossover plot from the KMC temperature scan
+             kmc_accumulate.py, plot_crossover.py - first version of the build-up KMC, replaced by kmc_fast.py (see Corrections)
 lammps/      01_perfect   - perfect-crystal check (in.perfect)
              02_cascade   - bulk cascades, seeds 1-5 (in.cascade)
              03_nanowire  - nanowire cascades, D = 4, 6, 10 nm (in.nanowire)
@@ -70,7 +70,7 @@ lammps/      01_perfect   - perfect-crystal check (in.perfect)
              run_overnight.sh - runs all lattice + 10 keV bulk jobs in order
              run_multi.sh  - builds and runs the large multi-cascade structures on MPI
              run_overnight2.sh, run_overnight3.sh - extra bulk seeds, sponge, and KMC batches
-             run_kmc_scan.sh - KMC temperature scan for the crossover (runs jobs in parallel)
+             run_kmc_scan.sh - temperature scan for the first version of the KMC (see Corrections)
 figures/     plots, OVITO renders, and cascade animations
 ```
 
@@ -88,9 +88,9 @@ cd ../.. && python scripts/count_defects.py
 NP=8 bash lammps/run_multi.sh       # large structures (needs lmp_mpi + Homebrew open-mpi)
 python scripts/analyze_multi.py
 python scripts/kmc.py               # KMC on every MD run (~10 min)
-python scripts/kmc_accumulate.py --eb 0 0.3   # damage build-up (~1 h)
-NJ=8 bash lammps/run_kmc_scan.sh    # crossover scan, 72 runs in parallel (~6-8 h)
-python scripts/plot_crossover.py
+python scripts/kmc_fast.py --dose 0.1 --out data/kmc_fast.csv   # damage build-up at ion-beam speed
+python scripts/kmc_voids.py         # reactor speed, starting with voids (~20 min on 2 cores)
+python scripts/plot_kmc_fast.py     # plots data/kmc_fast_overnight.csv and data/kmc_voids.csv
 ```
 
 SRIM settings for both runs: target W, 1200 Å, 19.25 g/cm³; E_d = 90 eV
@@ -356,83 +356,18 @@ along a single <111> line, they usually miss the vacancies, even at 300 K. This 
 the "production bias" seen in real W: the fast interstitials leave, the vacancies
 stay behind and later cluster into voids.
 
-## Damage build-up under continuous irradiation (KMC v2)
+## Damage build-up at ion-beam speed
 
-> **Correction:** in this section and the next one, cascades in the network could only
-> land at a few fixed spots. That made most of the 600-900 K network counts about 2x
-> too high. See "Faster KMC" below for the corrected numbers.
+`scripts/kmc_fast.py` keeps adding 10 keV cascades (taken from the MD runs and dropped anywhere in
+the metal) at 10⁻³ dpa/s, an ion-beam dose rate, up to 0.1 dpa. New interstitials can recombine
+with vacancies left by earlier cascades. Bulk gets a grain-boundary sink 1 µm away (mean-field).
+It was run with no vacancy binding (E_b = 0) and with 0.3 eV per broken vacancy-vacancy bond, so
+vacancies can cluster. In 20 nm strands, cascades within 5 nm of a surface (70% of the metal) use
+the 10 nm strut MD results, and deeper ones use the bulk and 20 nm MD results.
 
-`scripts/kmc_accumulate.py` keeps adding 10 keV cascades (taken from the MD runs
-and moved to random equivalent positions) at 10⁻³ dpa/s, an ion-beam dose rate,
-up to 0.03 dpa. New interstitials can now recombine with vacancies left by earlier
-cascades. Bulk gets a grain-boundary sink 1 µm away (mean-field). Vacancy hops use
-rejection KMC. Run with no vacancy binding (E_b = 0) and with 0.3 eV per broken
-vacancy-vacancy bond, so vacancies can cluster.
+![Vacancies left in solid tungsten and strands](figures/kmc_fast.png)
 
-Vacancies left in the metal (appm; mean of 2 seeds at 0.03 dpa unless noted):
-
-| | 600 K | 700 K | 800 K | 900 K | 1000 K |
-|---|---|---|---|---|---|
-| Bulk, E_b = 0 | 1,850 | 1,530 | 1,200 | | |
-| **Network, E_b = 0** | 23,300 | 6,400 | **160** | | |
-| Bulk, E_b = 0.3 eV | 1,840 | 1,800 | 2,130 | 2,450 | 830* |
-| **Network, E_b = 0.3 eV** | 22,950 | 22,300 | 20,500 | 6,300* | **410*** |
-
-\* one seed; the run hit its step limit early (0.015-0.020 dpa instead of 0.03).
-
-![Vacancy build-up](figures/kmc_accumulate.png)
-
-## Finding the crossover temperature
-
-To pin down where nanoporous W starts to win, the build-up KMC was rerun at nine
-temperatures (600-1050 K), for both systems, with and without vacancy binding, two
-seeds each (72 runs, `lammps/run_kmc_scan.sh`), and compared at the same dose,
-0.015 dpa (`scripts/plot_crossover.py`).
-
-![When nanoporous W beats bulk W](figures/kmc_crossover.png)
-
-Vacancies in the metal at 0.015 dpa (appm):
-
-| T (K) | Bulk, no binding | Network, no binding | Bulk, E_b = 0.3 eV | Network, E_b = 0.3 eV |
-|---|---|---|---|---|
-| 600 | 1,250 | 13,000 | 1,290 | 13,000 |
-| 700 | 1,100 | 5,500 | 1,180 | 12,200 |
-| 750 | 990 | 1,030 | 1,120 | 10,600 |
-| 800 | 840 | 145 | 1,220 | 11,500 |
-| 850 | 820 | 7 | 1,280 | 8,900 |
-| 900 | 670 | 0 | 1,370 | 5,400 |
-| 950 | 500 | 0 | 1,250 | 1,560 |
-| 1000 | 300 | 0 | 720 | 220 |
-| 1050 | 190 | 0 | 190 | 0 |
-
-**Without clustering, the crossover is ~750 K.** Below it, the network piles up 5-10x
-more vacancies than bulk. Above it, vacancies reach the ligament surfaces between
-cascades: by 850 K the network is nearly clean (7 appm vs 820 in bulk), and from
-900 K up it keeps none at all.
-
-**With clustering, the crossover moves to ~960 K.** Bound vacancies get stuck in
-clusters before reaching a surface, so the network stays 4-10x worse than bulk up
-to 900 K and only wins at 1000 K (220 vs 720 appm). Real small vacancy clusters in
-W are thought to bind more weakly than 0.3 eV per bond, so the true crossover is
-likely between 750 and 960 K; pinning it down needs cluster energies from DFT or
-from the MD potential.
-
-Bulk also improves at the highest temperatures, as vacancies start reaching its
-grain boundaries 1 µm away, but the network clears them first.
-
-## Faster KMC: cascades anywhere, down to reactor dose rates
-
-`scripts/kmc_fast.py` runs the same physics in C. It reproduces the results above when
-cascades are restricted to the same spots, and is fast enough for three new things:
-
-- **Cascades land anywhere in the metal.** This is the correction noted above.
-- **20 nm strands.** Cascades within 5 nm of a surface (70% of the metal) use the 10 nm
-  strut MD results, and deeper ones use the bulk and 20 nm MD results.
-- **Dose rates from an ion beam (10⁻³ dpa/s) to a reactor (10⁻⁷ dpa/s)**, up to 0.1 dpa.
-
-![Vacancies left at three damage rates](figures/kmc_fast.png)
-
-Corrected counts at 0.015 dpa and 10⁻³ dpa/s (appm, mean of 2 seeds):
+Vacancies in the metal at 0.015 dpa (appm, mean of 2 seeds):
 
 | T (K) | Bulk, no binding | 10 nm | 20 nm | Bulk, E_b = 0.3 eV | 10 nm | 20 nm |
 |---|---|---|---|---|---|---|
@@ -445,28 +380,64 @@ Corrected counts at 0.015 dpa and 10⁻³ dpa/s (appm, mean of 2 seeds):
 | 950 | 520 | 0 | 5 | 1,220 | 630 | 730 |
 | 1000 | 350 | 0 | 1 | 680 | 170 | 150 |
 
-**The crossover moves down a little:** ~730 K without binding (was ~750 K) and ~910 K
-with it (was ~960 K).
+**Without clustering, strands start beating bulk at ~730 K.** Below that they pile up several
+times more vacancies than bulk. Above it, vacancies reach the strand surfaces between cascades.
+
+**With clustering, the switch moves to ~910 K**, because vacancies get stuck in clusters before
+they reach a surface. Real small vacancy clusters in W are thought to bind more weakly than 0.3 eV
+per bond, so the true crossover is probably between 730 and 910 K. At 0.1 dpa, the dose in the plot,
+both switches come a little earlier (~700 and ~870 K).
 
 **20 nm strands start beating bulk at nearly the same temperature as 10 nm strands**, and
 they survive typical cascades much better.
 
-**Slower damage helps everything.** At 10⁻⁷ dpa/s vacancies have 10,000x longer to leave.
-Without binding, nanoporous W is cleaner than bulk from 600 K up. With binding there is
-no clear winner from 700 K up. Above ~850 K every structure is clean, including bulk.
+**Above ~1000 K these runs lose too many vacancies in bulk W.** They fall below 200 appm at 1050 K
+and 0.1 dpa, while [W ions at 1350 K](https://arxiv.org/abs/2604.12612) left 1,200 appm in voids at the
+same dose (white diamond in the plot). The next section deals with voids.
 
-**That last result does not match experiments.** Neutron-irradiated W contains voids at
-600-1200 °C, or about 870-1470 K, after ~1 dpa ([KIT study](https://publikationen.bibliothek.kit.edu/1000151465/149582032)).
-The model only gives 0.3 eV per bond, so large voids fall apart too easily, and it has no
-helium or transmutation products to hold them together. The 10⁻⁷ dpa/s results show the
-trend with dose rate and are not a reactor prediction.
+## Reactor speed: starting with real voids
 
-Two of the 540 runs (20 nm, 700 K, with binding, 10⁻⁷ dpa/s) stopped at 0.08 dpa.
+At a reactor's 10⁻⁷ dpa/s, `kmc_fast.py` says hot bulk W ends up with zero vacancies. That is wrong.
+Neutron-irradiated W has voids from 873 to 1473 K
+([KIT study](https://publikationen.bibliothek.kit.edu/1000151465/149582032)). The simulated box is only
+hit about once every 2,000 seconds, and at 1000 K a loose vacancy is gone in about 6 seconds, so
+there is never anything around to start a void.
+
+`scripts/kmc_voids.py` fixes this by putting tiny starter voids in the metal at the measured spacing.
+Vacancies then walk until they hit a void (which grows), a surface or a grain boundary. One number is
+fitted: how many displaced atoms end up as loose vacancies, set so bulk matches the 1173 K
+measurement. The same number is used for every other temperature and for the strands.
+
+Vacancies held in voids at ~0.9 dpa (appm):
+
+| T (K) | Measured, solid W | Bulk W | 20 nm strands | 10 nm strands |
+|---|---|---|---|---|
+| 873 | 6,100 | 4,400 | 43 to 200 | 26 to 93 |
+| 1173 | 4,400 | 4,400 | 74 to 320 | 39 to 150 |
+| 1273 | 7,700 | 4,500 | 68 to 310 | 41 to 140 |
+| 1373 | 9,100 | 3,700 | 18 to 83 | 9 to 34 |
+| 1473 | 3,200 | 4,200 | 91 to 390 | 61 to 190 |
+
+The low number gives strands the same vacancy supply as bulk. The high number adds the extra
+vacancies MD found near surfaces (76 vs 9 per cascade). Strands this thin start to thicken above
+~900 K, so their hotter rows assume a shape they would not keep for long. The 1373 K row has the
+fewest voids per box, so it is the noisiest (about ±15% for bulk).
+
+**Test on data that was not used in the fit:** W ions at 1350 K, voids in bulk W (appm).
+
+| Dose | Measured | Model |
+|---|---|---|
+| 0.1 dpa | 1,200 | 460 |
+| 0.5 dpa | 3,500 | 2,300 |
+| 2.3 dpa | 4,600 | 10,900 |
+
+The model is within a factor of about 3 but keeps growing voids at high dose, where real growth
+slows down.
 
 ## Do strands stop voids from growing?
 
-Since the KMC loses voids that real tungsten keeps, `scripts/void_growth.py` starts from
-the measurements instead. Voids are given the measured spacing, and loose vacancies either
+`scripts/void_growth.py` does the same thing with an equation instead of random walks, so it can also
+look at higher doses and thicker strands. Voids are given the measured spacing, and loose vacancies either
 reach a void or a surface. One number is fitted: 0.50% of displaced atoms end up as loose
 vacancies, set so solid W matches 0.44% void volume at 900 °C and 0.9 dpa. With that same
 number the model gives 0.41 to 0.45% at 600, 1000, 1100 and 1200 °C, against 0.32 to 0.91%
@@ -533,7 +504,7 @@ neutrons (14.1 MeV) can give a W atom at most ~2% of their energy, so recoils re
 up to ~300 keV. In SRIM (1,000 W ions at 300 keV, density 19.35 g/cm³; `data/W_300keV_Ed90_20nm`
 and `data/W_300keV_Ed90_50nm`), 664 crossed a 20 nm W layer and only 45 crossed 50 nm,
 with an average stopping depth of ~24 nm and damage spreading ~10 nm to each side: the largest recoils can span a whole 20 nm ligament, but rarely a 50 nm one.
-(An earlier version of this README said all of them crossed 20 nm. That was wrong.) Typical recoils are much smaller. An OpenMC test (14.1 MeV neutrons
+Typical recoils are much smaller. An OpenMC test (14.1 MeV neutrons
 in a 10 cm W sphere) gave ~18 keV of damage energy per collision for neutrons near
 14 MeV and ~2 keV for neutrons below 1 MeV. So ~10 nm ligaments are torn up by
 typical cascades, while 20 nm ligaments survive typical cascades but not the rare
@@ -551,8 +522,8 @@ dense W.
 - KMC model: no helium; vacancy binding is a simple pair model (E_b = 0 or 0.3 eV
   per bond) rather than real cluster energies; interstitials are single crowdions
   (no clusters or loops); the 15 nm interstitial escape distance and the mean-field
-  grain-boundary sink stand in for real sinks; build-up runs reach only 0.1 dpa; at a
-  reactor dose rate the model misses the voids seen in real neutron-irradiated W. Rates use textbook barriers (1.7 eV
+  grain-boundary sink stand in for real sinks; build-up runs reach only 0.1 dpa; the
+  reactor-speed runs are given their voids at the measured spacing and don't predict how voids start. Rates use textbook barriers (1.7 eV
   vacancy migration), not values fit to the MD potential.
 - Vacancy counts above ~1% (some of the coldest network runs) are unphysical: real
   ligaments would form voids or collapse long before that.
@@ -568,13 +539,23 @@ dense W.
 - The near-match to NRT depends on E_d = 90 eV, which is not exactly this potential's
   own displacement threshold.
 
+## Corrections
+
+Things earlier versions of this README got wrong (including the archived v1.0.0):
+
+- **Zero vacancies in hot bulk W at reactor speed.** The KMC had no way to start a void. Replaced by
+  `kmc_voids.py`. The old runs are still in `data/kmc_fast_overnight.csv`.
+- **Network vacancy counts about 2x too high at 600-900 K, and crossovers of ~750 and ~960 K.** The first
+  build-up KMC (`kmc_accumulate.py`) only dropped cascades at a few fixed spots. The fixed numbers are
+  ~730 and ~910 K.
+- **"All 300 keV W ions cross 20 nm."** SRIM says 664 of 1,000 do.
+
 ## Next steps
 
 - Real vacancy-cluster binding energies (DFT literature or the MD potential) to pin
   down where the crossover is
 - Add helium to the KMC: do vacancies reach a surface before He traps them?
-- Stronger binding for large voids, so the reactor dose rate (~10⁻⁷ dpa/s) runs can be
-  checked against neutron-irradiation experiments
+- Work out how voids get started in W (helium, impurities), instead of putting them in by hand
 - Thicker random sponges (~20 nm ligaments), which need a much larger box
 - Check key cascades with a second interatomic potential
 
