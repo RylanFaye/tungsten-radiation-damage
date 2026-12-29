@@ -5,22 +5,27 @@ authors:
   - family-names: Faye
     given-names: Rylan
     affiliation: "University of Tennessee, Knoxville"
-version: 1.0.0
+version: 2.0.0
 doi: 10.5281/zenodo.25610292
-date-released: 2026-12-24
+date-released: 2026-12-30
 license: MIT
 repository-code: "https://github.com/RylanFaye/tungsten-radiation-damage"
 keywords:
   - tungsten
   - nanoporous metals
+  - nanocrystalline metals
   - radiation damage
   - fusion materials
   - molecular dynamics
   - kinetic Monte Carlo
 abstract: >-
-  Simulation study of whether nanoporous tungsten tolerates radiation damage
-  better than bulk tungsten for fusion first walls. SRIM, LAMMPS collision
-  cascades (bulk, nanowires, strut lattices and a random sponge) and kinetic
-  Monte Carlo of damage build-up find a crossover temperature (about 730 K
-  without vacancy clustering, about 910 K with it, at an ion-beam damage rate) below which nanoporous
-  tungsten retains more damage than bulk and above which it retains less.
+  Simulation study of whether nanoporous or nanocrystalline tungsten tolerates
+  radiation damage better than solid tungsten for fusion first walls. SRIM,
+  LAMMPS collision cascades at 10 and 40 keV, and kinetic Monte Carlo of damage
+  build-up find a crossover temperature below which nanoporous tungsten retains
+  more damage than solid and above which it retains less. For 20 nm strands at
+  an ion-beam damage rate the crossover is about 720 K if vacancies move alone
+  and about 850 K if they cluster. At a reactor's slower rate it drops to about
+  530 K and 625 K. Version 2 replaces the force model with Mason et al. (2017)
+  and corrects a mistake in how cascades were placed. These are model results
+  and have not been tested against an experiment on nanoporous tungsten.

@@ -1,14 +1,16 @@
 """
 build_big.py: the same three kinds of tungsten as build_three.py, but for hits as big as a fusion reactor makes.
 
-Half of the damage in your tokamak wall comes from hits that put more than about 44 keV into moving atoms.
-Your runs so far use 10 keV. These boxes are big enough for 40 keV.
+Half of the damage in your tokamak wall comes from hits that put more than about 59 keV into moving atoms.
+The older runs use 10 keV. These boxes are big enough for 40 keV.
 
   solid    one perfect crystal, 25 nm box
   pore     one 20 nm strand, 41 nm long
   grains   the same relaxed 30 nm box with 6 grains as before
 
-One hit per box. The strand hits cover the outer, middle and inner ring twice each.
+One hit per box. Strand hits 1 to 6 cover the outer, middle and inner ring twice each.
+Hits 7 and up keep going around the three rings, each at a new random spot. The rings have equal areas, so every part
+of the strand counts the same.
 Every hit starts 5 nm behind the middle of its box, so the damage ends up near the middle.
 
 Usage: python scripts/build_big.py solid  --hit 1 --temp 900 --out lammps/11_real_hits/solid01_900K
@@ -30,6 +32,7 @@ RFREE = 115.0                                                    # atoms closer 
 N_SOLID = 80                                                     # solid box size in lattice cells (25 nm)
 NZ = 128                                                         # strand length in lattice cells (41 nm)
 RING_ORDER = [1, 2, 5, 3, 4, 10]                                 # start points: outer, middle, inner, outer, middle, inner
+RING_NAMES = ["outer", "middle", "inner"]                        # the same order again for hits 7 and up
 
 
 def write_setup(out, k, p, middle, label, box, wrap, info):
@@ -57,8 +60,18 @@ def solid(a):
     return pos, box, k, middle, "solid", [True] * 3, f"solid, 40 keV hit {a.hit}, {a.temp} K"
 
 
+def start_spot(hit):
+    """Where a strand hit starts: ring name, distance from the center line in angstroms, angle."""
+    if hit <= len(RING_ORDER):                                   # the first six use the old start points
+        return strand.hit_list()[RING_ORDER[hit - 1] - 1]
+    name = RING_NAMES[(hit - 1) % 3]                             # outer, middle, inner, outer...
+    lo, hi = strand.RINGS[name]                                  # edges of this ring in nm
+    rng = np.random.default_rng(900 + hit)                       # a new random spot for every hit, the same one each time you run it
+    return name, 10 * np.sqrt(rng.uniform(lo**2, hi**2)), rng.uniform(0, 2 * np.pi)  # evenly spread over the ring's area
+
+
 def pore(a):
-    name, r, angle = strand.hit_list()[RING_ORDER[(a.hit - 1) % 6] - 1]  # ring, distance from the center line, angle
+    name, r, angle = start_spot(a.hit)                           # ring, distance from the center line, angle
     A = three.SPACING[a.temp]                                    # atom spacing at this temperature
     pos = three.bcc(strand.NXY, strand.NXY, NZ, A)               # block of crystal
     box = [strand.NXY * A, strand.NXY * A, NZ * A]               # box size
@@ -83,7 +96,7 @@ def grains(a):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()                               # set up the options
     ap.add_argument("kind", choices=["solid", "pore", "grains"])
-    ap.add_argument("--hit", type=int, default=1, help="which hit, 1 to 6")
+    ap.add_argument("--hit", type=int, default=1, help="which hit, 1 or higher")
     ap.add_argument("--temp", type=int, default=900, choices=[300, 900], help="temperature in K")
     ap.add_argument("--start", help="relaxed grains file (grains)")
     ap.add_argument("--out", type=Path, required=True, help="folder to write")

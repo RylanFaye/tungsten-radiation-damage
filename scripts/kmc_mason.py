@@ -12,6 +12,8 @@ Systems
   strand20  20 nm strands crossing every 40 nm, hits anywhere. Spots within 5 nm of a surface use the MD hits that
             started that close to a surface. Deeper spots use the deeper strand hits and the solid ones.
   grains20  nanocrystalline: 20 nm cubes of crystal. A gap or extra atom that reaches a grain edge is gone.
+  straight20  one straight 20 nm strand, the same shape the MD used. 10 keV hits land anywhere. 40 keV hits are almost
+            as wide as the strand, so they land where the MD put them (turned, flipped or moved along the strand).
 
 Usage
   python scripts/kmc_mason.py                              # ion-beam speed, 4 repeats (~1 hour on 8 cores)
@@ -19,6 +21,7 @@ Usage
   python scripts/kmc_mason.py --hit-temps 900              # only use the hits made at 900 K
   python scripts/kmc_mason.py --buried-only                # leave out gaps that are part of an open dent in the surface
   python scripts/kmc_mason.py --hop-energy 1.85            # make gaps harder to move (measurements range from about 1.7 to 1.85 eV)
+  python scripts/kmc_mason.py --hits data/real_hits.json --energy 40 --systems solid straight20 --buried-only --out data/kmc_real_hits.csv  # 40 keV hits
   python scripts/kmc_mason.py --escape 30                  # let loose atoms travel 30 nm before they count as gone (this one matters a lot when cold)
 """
 import argparse                                      # reads the options you type
@@ -81,12 +84,19 @@ def pick(hits, kind, buried=False):
     return out
 
 
-def build(name, hits, buried):
+def straight_strand(M, radius_nm):
+    """One round strand along z, through the middle of the box."""
+    d = (np.arange(M) - M / 2) * STEP                # distance from the middle in nm
+    x, y, _ = np.meshgrid(d, d, d, indexing="ij", sparse=True)
+    return crystal(M) & (x**2 + y**2 <= radius_nm**2 + 1e-9)  # keep sites inside the strand
+
+
+def build(name, hits, buried, energy):
     """Everything the C code needs for one system."""
     solid = pick(hits, "solid")                      # hits in solid tungsten
     ops, near, grain, mode = [], None, 1000.0, 1     # symmetry moves, surface zone, grain size in nm, hits anywhere
     if name == "solid":
-        metal = crystal(96)                          # 15 nm box, like the MD
+        metal = crystal(96 if energy <= 10 else 160)  # 15 nm box for 10 keV hits, 25 nm for bigger ones, like the MD
         surface = np.zeros_like(metal)               # no surfaces
         cascades, deep, mode = solid, len(solid), 0
     elif name in ("strand10", "network"):
@@ -112,6 +122,21 @@ def build(name, hits, buried):
         near_hits = pick([h for h in mine if h["depth_nm"] < 5], "strand20", buried)  # started within 5 nm of the surface
         cascades, deep = deep_hits + near_hits, len(deep_hits)
         near = kmc_fast.near_surface(metal, int(round(5 / STEP)))  # marks the outer 5 nm
+    elif name == "straight20":
+        M = 256                                      # 41 nm box
+        metal = straight_strand(M, 10.0)             # one strand 20 nm wide
+        surface = surface_of(metal)
+        mine = [h for h in hits if h["type"] == "strand20"]
+        if mine[0].get("on_strand"):                 # hits saved with their place in the strand
+            cascades, mode = pick(mine, "strand20", buried), 0
+            deep = len(cascades)
+            ops = [[*p, *s, M // 2, M // 2, z] for p in ((0, 1, 2), (1, 0, 2)) for s in itertools.product((1, -1), repeat=3)
+                   for z in range(0, M, 2)]          # every turn, flip and slide that leaves the strand unchanged
+        else:                                        # small hits: same rule as strand20
+            deep_hits = solid + pick([h for h in mine if h["depth_nm"] >= 5], "strand20", buried)
+            near_hits = pick([h for h in mine if h["depth_nm"] < 5], "strand20", buried)
+            cascades, deep = deep_hits + near_hits, len(deep_hits)
+            near = kmc_fast.near_surface(metal, int(round(5 / STEP)))
     else:                                            # grains20
         metal = crystal(126)                         # 20 nm box
         surface = grain_edges(metal)                 # its walls act as grain edges
@@ -126,12 +151,14 @@ def build(name, hits, buried):
                 n=len(cascades), deep=deep, ops=ops, mode=mode, near=near, grain=grain)
 
 
-def compile_c(hop_energy, escape_nm):
-    """Compile kmc_fast.c with your hop energy and your distance before a loose atom counts as gone."""
+def compile_c(hop_energy, escape_nm, energy):
+    """Compile kmc_fast.c with your hop energy, hit energy and distance before a loose atom counts as gone."""
     code = (kmc_fast.HERE / "kmc_fast.c").read_text()  # the C code as text
     assert "EM_V = 1.7," in code and "(150.0 / h) * (150.0 / h)" in code  # make sure the parts to change are there
     far = f"({escape_nm * 10:.1f} / h)"              # the C code uses angstroms, 10 per nm
     code = code.replace("(150.0 / h) * (150.0 / h)", f"{far} * {far}")
+    assert code.count("(0.8 * 10000 / 180.0)") == 1  # atoms knocked out by one 10 keV hit
+    code = code.replace("(0.8 * 10000 / 180.0)", f"(0.8 * {energy * 1000:.1f} / 180.0)")  # bigger hits do more damage, so fewer are needed
     folder = Path(tempfile.mkdtemp())                # work on a copy, so the real file never changes
     (folder / "kmc_fast.c").write_text(code.replace("EM_V = 1.7,", f"EM_V = {hop_energy},"))
     kmc_fast.HERE = folder                           # point the compiler at the copy
@@ -163,6 +190,7 @@ def main():
     ap.add_argument("--buried-only", action="store_true", help="leave out gaps that are part of an open dent")
     ap.add_argument("--hop-energy", type=float, default=1.7, help="energy for a gap to hop to the next spot, eV")
     ap.add_argument("--escape", type=float, default=15.0, help="how far a loose atom goes before it counts as gone, nm")
+    ap.add_argument("--energy", type=float, default=10.0, help="energy of each hit in keV, must match the hits file")
     ap.add_argument("--keep", type=Path, help="folder to save where every gap is at the end of each run")
     ap.add_argument("--max-steps", type=float, default=1e11, help="a run stops early if it needs more hops than this")
     ap.add_argument("--jobs", type=int, default=8, help="how many to run at once")
@@ -170,10 +198,10 @@ def main():
     ap.add_argument("--out", default="data/kmc_mason.csv")
     a = ap.parse_args()
 
-    lib = compile_c(a.hop_energy, a.escape)          # turn the C code into something Python can call
+    lib = compile_c(a.hop_energy, a.escape, a.energy)          # turn the C code into something Python can call
     hits = [h for h in json.load(open(a.hits)) if h["T"] in a.hit_temps]  # the hits to use
     print(f"{len(hits)} hits loaded")
-    systems = {n: build(n, hits, a.buried_only) for n in a.systems}
+    systems = {n: build(n, hits, a.buried_only, a.energy) for n in a.systems}
     todo = [(r, T, eb, n, s) for r in sorted(a.rates, reverse=True) for s in a.seeds
             for eb in sorted(a.eb) for T in sorted(a.temps) for n in a.systems]  # quick ones first
     print(f"{len(todo)} runs, {a.jobs} at a time", flush=True)
