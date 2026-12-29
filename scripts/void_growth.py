@@ -27,7 +27,7 @@ SEED = 0.5e-9                                        # voids start with this rad
 GRAIN = 1000                                         # grain size of solid tungsten in nanometers (same as the KMC)
 STRANDS = [10, 20, 50, 100]                          # strand thickness in nanometers
 MD_STRAND, MD_BULK = 76, 9                           # vacancies left per cascade in your MD: 10 nm strand vs bulk
-YEAR_DOSE = 3.3                                      # dpa in one year in your tokamak model
+YEAR_DOSE = 4.7                                      # dpa in one year in your tokamak model
 
 
 def surface_pull(size):
@@ -98,8 +98,8 @@ for name, size, few, many in cases:
 for temp, (d, width, n, share) in MEASURED.items():  # the real measurements
     ax.scatter(d, share, s=45, color="white", edgecolor="#191919", zorder=5, label="measured, solid (600-1200 C)" if temp == 600 else None)
 ax.axvline(0.93, color="#999999", lw=1, ls="--")     # beyond this there is no data
-ax.text(0.97, 1.68, "no measurements past here", fontsize=9, color="#666666", va="top")
-ax.set_xlim(0, YEAR_DOSE); ax.set_ylim(0, 1.7)
+ax.text(0.97, 2.46, "no measurements past here", fontsize=9, color="#666666", va="top")
+ax.set_xlim(0, YEAR_DOSE); ax.set_ylim(0, 2.5)
 ax.set_xlabel("Damage (dpa)"); ax.set_ylabel("Share of the metal that is void (%)")
 ax.set_title("Void growth in solid tungsten and thin strands")
 ax.spines[["top", "right"]].set_visible(False)
@@ -107,5 +107,5 @@ ax.grid(axis="y", color="#e1e0d9", lw=0.8); ax.set_axisbelow(True)
 ax.legend(frameon=False, loc="center left", bbox_to_anchor=(1.01, 0.5))
 fig.savefig("figures/void_growth.png", dpi=150, bbox_inches="tight", facecolor="white")
 with open("data/void_growth.csv", "w", newline="") as f:
-    csv.writer(f).writerows([["case", "extra_vacancies", "low_pct_0.9dpa", "high_pct_0.9dpa", "low_pct_3.3dpa", "high_pct_3.3dpa"]] + rows)
+    csv.writer(f).writerows([["case", "extra_vacancies", "low_pct_0.9dpa", "high_pct_0.9dpa", "low_pct_4.7dpa", "high_pct_4.7dpa"]] + rows)
 print("\nSaved figures/void_growth.png and data/void_growth.csv")

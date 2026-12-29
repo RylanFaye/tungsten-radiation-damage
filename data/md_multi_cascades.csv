@@ -7,3 +7,15 @@ lammps/08_sponge/L40_lam16_seed1,1,sponge,2.31,52,2,97,122
 lammps/08_sponge/L40_lam16_seed1,2,sponge,1.81,10,9,6,6
 lammps/08_sponge/L40_lam16_seed1,3,sponge,0.02,44,3,94,110
 lammps/08_sponge/L40_lam16_seed1,4,sponge,1.52,12,2,8,17
+lammps/09_near_surface/hit01,1,outer,0.65,2,1,90,57
+lammps/09_near_surface/hit02,1,middle,2.91,10,7,9,8
+lammps/09_near_surface/hit03,1,outer,1.44,65,2,50,104
+lammps/09_near_surface/hit04,1,middle,3.82,9,8,0,0
+lammps/09_near_surface/hit05,1,inner,4.05,59,3,29,69
+lammps/09_near_surface/hit06,1,outer,0.32,86,2,17,97
+lammps/09_near_surface/hit07,1,middle,2.84,9,7,5,5
+lammps/09_near_surface/hit08,1,outer,0.46,21,0,135,128
+lammps/09_near_surface/hit09,1,middle,3.21,81,1,19,83
+lammps/09_near_surface/hit10,1,inner,6.69,9,9,0,0
+lammps/09_near_surface/hit11,1,outer,1.41,14,1,112,72
+lammps/09_near_surface/hit12,1,middle,3.68,12,8,7,6

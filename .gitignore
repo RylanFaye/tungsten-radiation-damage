@@ -228,3 +228,6 @@ lammps/_to_delete/
 lammps/07_thick_struts/**/*.dump
 lammps/08_sponge/**/*.dump
 lammps/**/data.W
+lammps/09_near_surface/**/*.eam.alloy
+lammps/11_real_hits/**/*.dump
+lammps/12_mason_rerun/**/*.dump

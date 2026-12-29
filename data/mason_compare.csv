@@ -1,0 +1,73 @@
+type,temperature_K,run,hit_in_box,missing_inside,extra_inside,missing_at_edge
+nanocrystalline,300,1,1,12,11,0
+nanocrystalline,300,1,2,5,1,36
+nanocrystalline,300,1,3,18,15,1
+nanocrystalline,300,1,4,16,6,6
+nanocrystalline,900,1,1,10,10,22
+nanocrystalline,900,1,2,3,2,53
+nanocrystalline,900,1,3,11,11,23
+nanocrystalline,900,1,4,5,2,36
+nanocrystalline,300,2,1,1,1,52
+nanocrystalline,300,2,2,13,1,19
+nanocrystalline,300,2,3,4,0,24
+nanocrystalline,300,2,4,10,4,18
+nanocrystalline,900,2,1,7,1,82
+nanocrystalline,900,2,2,7,3,44
+nanocrystalline,900,2,3,6,1,69
+nanocrystalline,900,2,4,7,0,53
+nanocrystalline,300,3,1,10,10,1
+nanocrystalline,300,3,2,9,5,20
+nanocrystalline,300,3,3,3,0,56
+nanocrystalline,300,3,4,10,10,0
+nanocrystalline,900,3,1,12,5,24
+nanocrystalline,900,3,2,10,2,29
+nanocrystalline,900,3,3,7,2,46
+nanocrystalline,900,3,4,13,13,15
+20 nm strand,300,1,1,1,0,1
+20 nm strand,900,1,1,2,0,5
+20 nm strand,300,2,1,11,5,6
+20 nm strand,900,2,1,13,3,0
+20 nm strand,300,3,1,16,2,42
+20 nm strand,900,3,1,15,4,38
+20 nm strand,300,4,1,11,9,0
+20 nm strand,900,4,1,8,7,0
+20 nm strand,300,5,1,9,2,62
+20 nm strand,900,5,1,6,2,41
+20 nm strand,300,6,1,19,0,29
+20 nm strand,900,6,1,17,2,30
+20 nm strand,300,7,1,20,4,5
+20 nm strand,900,7,1,13,4,1
+20 nm strand,300,8,1,12,4,46
+20 nm strand,900,8,1,7,2,59
+20 nm strand,300,9,1,14,0,20
+20 nm strand,900,9,1,13,2,10
+20 nm strand,300,10,1,10,10,0
+20 nm strand,900,10,1,14,14,0
+20 nm strand,300,11,1,5,0,66
+20 nm strand,900,11,1,5,0,101
+20 nm strand,300,12,1,23,2,11
+20 nm strand,900,12,1,40,0,13
+solid,300,1,1,10,10,0
+solid,900,1,1,8,8,0
+solid,300,2,1,11,11,0
+solid,900,2,1,9,9,0
+solid,300,3,1,14,14,0
+solid,900,3,1,9,9,0
+solid,300,4,1,17,17,0
+solid,900,4,1,11,11,0
+solid,300,5,1,7,7,0
+solid,900,5,1,9,9,0
+solid,300,6,1,9,9,0
+solid,900,6,1,13,13,0
+solid,300,7,1,8,8,0
+solid,900,7,1,8,8,0
+solid,300,8,1,12,12,0
+solid,900,8,1,10,10,0
+solid,300,9,1,16,16,0
+solid,900,9,1,8,8,0
+solid,300,10,1,5,5,0
+solid,900,10,1,13,13,0
+solid,300,11,1,14,14,0
+solid,900,11,1,12,12,0
+solid,300,12,1,11,11,0
+solid,900,12,1,11,11,0

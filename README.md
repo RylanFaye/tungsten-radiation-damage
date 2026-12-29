@@ -33,6 +33,11 @@ with ~10 nm ligaments behaved like the idealized strut lattice: about half of
 10 keV cascades tore up a ligament surface. 20 nm ligaments survive them with
 bulk-like damage.
 
+**Update, December 28, 2026:** the numbers above use the Zhou force model. A newer one (Mason 2017) is
+much kinder to strands: 20 nm strands lose about as many atoms as solid W, and the big surface
+clumps mostly disappear. See [Second force model](#second-force-model-solid-strands-and-nanocrystalline).
+The 10 nm strands and the random sponge are being rerun with it, so the ~76 is probably too high.
+
 ![Vacancies left in solid tungsten and strands](figures/kmc_fast.png)
 
 ![KMC summary](figures/kmc_summary.png)
@@ -51,6 +56,9 @@ scripts/     srim_to_dpa.py    - one SRIM run -> NRT dpa and ion concentration v
              count_defects.py  - Wigner-Seitz defect counts for every single-cascade LAMMPS run (OVITO)
              build_structure.py - builds large porous structures (strut lattice or random sponge)
              analyze_multi.py  - per-cascade defect counts and surface distance for multi-cascade runs
+             build_three.py, build_strand.py, build_big.py, build_rerun.py - build the boxes for the Mason runs
+             count_hits.py, plot_compare.py - count and plot the missing atoms each hit left
+             recoil_energies.py - how hard fusion neutrons hit tungsten atoms, from the tokamak model
              kmc.py            - kinetic Monte Carlo of defects after each MD run (300-1000 K)
              kmc_fast.py, kmc_fast.c - KMC damage build-up from many cascades at an ion-beam dose rate
              kmc_voids.py, kmc_voids.c - KMC at a reactor dose rate, starting with voids at the measured spacing
@@ -67,6 +75,10 @@ lammps/      01_perfect   - perfect-crystal check (in.perfect)
              06_bulk10keV - 10 keV bulk baseline, seeds 1-2
              07_thick_struts - 20 nm strut network, four 10 keV cascades per run (in.multi)
              08_sponge    - random nanoporous sponge, ~10 nm ligaments, four 10 keV cascades
+             09_near_surface - 12 random hits in a 20 nm strand, Zhou model
+             10_compare   - solid, 20 nm strand and nanocrystalline, 24 hits each, Mason model
+             run_compare.sh, run_near_surface.sh - run those two batches
+             run_mason_rerun.sh, run_real_hits.sh - 10 nm strands and sponge again, and 40 keV hits (Mason model)
              run_overnight.sh - runs all lattice + 10 keV bulk jobs in order
              run_multi.sh  - builds and runs the large multi-cascade structures on MPI
              run_overnight2.sh, run_overnight3.sh - extra bulk seeds, sponge, and KMC batches
@@ -87,6 +99,9 @@ cd ../.. && python scripts/count_defects.py
 
 NP=8 bash lammps/run_multi.sh       # large structures (needs lmp_mpi + Homebrew open-mpi)
 python scripts/analyze_multi.py
+caffeinate -i bash lammps/run_compare.sh   # solid, strand and nanocrystalline (Mason model, ~9 hours)
+python scripts/count_hits.py        # needs scipy
+python scripts/plot_compare.py
 python scripts/kmc.py               # KMC on every MD run (~10 min)
 python scripts/kmc_fast.py --dose 0.1 --out data/kmc_fast.csv   # damage build-up at ion-beam speed
 python scripts/kmc_voids.py         # reactor speed, starting with voids (~20 min on 2 cores)
@@ -300,6 +315,46 @@ other two left ~2x bulk damage. Either way, almost all interstitials left the me
 and vacancies were stranded inside it. So the idealized lattice was a fair model of
 a real ~10 nm nanoporous structure.
 
+## Second force model: solid, strands and nanocrystalline
+
+This batch compares solid, nanoporous and nanocrystalline W with a force model that was built for vacancies,
+[Mason, Nguyen-Manh and Becquart (2017)](https://doi.org/10.1088/1361-648X/aa9776). Its authors say it also gets
+surface energies right, which other popular W models of this type don't. That matters a lot for thin strands.
+
+**Setup:** 10 keV hits, 12 at 300 K and 12 at 900 K for each kind, 20 ps each. The strands are 20 nm wide,
+hit at the same 12 random spots as an earlier batch with the Zhou model (`09_near_surface`). The
+nanocrystalline box is 30 nm wide with 6 grains about 20 nm across, to match the strands. "Inside" means
+more than 5 Å from a surface or grain edge. Built with `build_three.py`, counted with `count_hits.py`.
+
+![Missing atoms per hit](figures/mason_compare.png)
+
+| Missing atoms inside, average per hit | 300 K | 900 K |
+|---|---|---|
+| Solid | 11.2 | 10.1 |
+| 20 nm strand | 12.6 | 12.8 |
+| Nanocrystalline, 20 nm grains | 9.2 | 8.2 |
+
+With the Zhou model, 4 of the 12 strand hits left 59 to 86 missing atoms inside. The same spots with the
+Mason model:
+
+| Hit | Zhou, 300 K | Mason, 300 K | Mason, 900 K |
+|---|---|---|---|
+| 3 | 65 | 16 | 15 |
+| 5 | 59 | 9 | 6 |
+| 6 | 86 | 19 | 17 |
+| 9 | 81 | 14 | 13 |
+
+**The bad surface hits were mostly the old force model.** They can still happen: hit 12 left 40 missing atoms
+at 900 K, the only one of the 24 Mason strand hits above 23. Right after a hit, all three kinds look about the same.
+The difference should come later, when vacancies move and reach a surface or a grain edge.
+
+Still running: the 10 nm strands and random sponge with the Mason model (`run_mason_rerun.sh`), and 40 keV hits
+(`run_real_hits.sh`), closer to what fusion neutrons do. Folding the
+[tokamak model's](https://github.com/RylanFaye/tokamak-neutron-damage) neutrons with basic collision
+physics (`recoil_energies.py`) puts half of the damage in hits above about 59 keV.
+
+![Reactor hit energies](figures/reactor_hit_energies.png)
+
 # Part 3: Kinetic Monte Carlo (KMC)
 
 MD can only follow a cascade for ~20 ps. Vacancies in W need far longer to move,
@@ -445,15 +500,15 @@ measured, so it is good to about a factor of 2.
 
 ![Void growth](figures/void_growth.png)
 
-| | Void volume at 0.9 dpa | After 1 year (3.3 dpa, extrapolated) |
+| | Void volume at 0.9 dpa | After 1 year (4.7 dpa, extrapolated) |
 |---|---|---|
-| Solid W | 0.44% | 1.6% |
-| 50 nm strands | 0.03 to 0.12% | 0.1 to 0.7% |
-| 20 nm strands | 0.006 to 0.03% | 0.02 to 0.14% |
-| 10 nm strands | 0.004 to 0.01% | 0.006 to 0.03% |
+| Solid W | 0.44% | 2.3% |
+| 50 nm strands | 0.03 to 0.12% | 0.2 to 1.2% |
+| 20 nm strands | 0.006 to 0.03% | 0.02 to 0.23% |
+| 10 nm strands | 0.004 to 0.01% | 0.007 to 0.05% |
 
 The low number gives strands the same vacancy supply as solid W. The high number adds the
-extra vacancies MD found near surfaces (76 vs 9 per cascade).
+extra vacancies MD found near surfaces (76 vs 9 per cascade, from the Zhou model, so probably too high).
 
 **Thin strands should hold far fewer voids than solid W**, because most vacancies reach a
 surface first. At 0.9 dpa, 20 nm strands hold 16 to 70x less void volume.
@@ -517,7 +572,9 @@ dense W.
 
 ## Caveats
 
-- One interatomic potential (Zhou EAM); results should be checked with a second one.
+- Most MD runs, and every KMC run, use the Zhou force model. Mason 2017 gives much less damage near surfaces,
+  so the strand results here are probably too harsh at low temperature. The 10 nm strands, the sponge and the KMC
+  still need redoing.
 - MD covers 15-20 ps only; the long-time behavior comes from the simple KMC model.
 - KMC model: no helium; vacancy binding is a simple pair model (E_b = 0 or 0.3 eV
   per bond) rather than real cluster energies; interstitials are single crowdions
@@ -535,7 +592,7 @@ dense W.
 - The 10 keV strut runs ended slightly warm (~350 K).
 - One pore size, one PKA energy, one PKA position.
 - MD used 10 keV cascades only. Fusion neutrons make W recoils up to ~300 keV, and SRIM
-  shows most of those can span a full 20 nm ligament (664 of 1,000); that case has not been run in MD.
+  shows most of those can span a full 20 nm ligament (664 of 1,000); that case has not been run in MD. 40 keV runs are in progress.
 - The near-match to NRT depends on E_d = 90 eV, which is not exactly this potential's
   own displacement threshold.
 
@@ -549,6 +606,10 @@ Things earlier versions of this README got wrong (including the archived v1.0.0)
   build-up KMC (`kmc_accumulate.py`) only dropped cascades at a few fixed spots. The fixed numbers are
   ~730 and ~910 K.
 - **"All 300 keV W ions cross 20 nm."** SRIM says 664 of 1,000 do.
+- **3.3 dpa per year in the reactor wall.** The tungsten data file had a problem with fast neutrons. With TENDL-2019
+  data the [tokamak model](https://github.com/RylanFaye/tokamak-neutron-damage) gives 4.7, so the 1-year void
+  numbers went up.
+- **Surface hits that strand 60 to 90 vacancies in 20 nm strands.** Mostly an effect of the Zhou force model.
 
 ## Next steps
 
@@ -557,7 +618,7 @@ Things earlier versions of this README got wrong (including the archived v1.0.0)
 - Add helium to the KMC: do vacancies reach a surface before He traps them?
 - Work out how voids get started in W (helium, impurities), instead of putting them in by hand
 - Thicker random sponges (~20 nm ligaments), which need a much larger box
-- Check key cascades with a second interatomic potential
+- Finish the second force model: 10 nm strands, random sponge, 40 keV hits, then redo the KMC with those hits
 
 ## References
 
@@ -572,6 +633,10 @@ Things earlier versions of this README got wrong (including the archived v1.0.0)
 - X. W. Zhou, R. A. Johnson, H. N. G. Wadley, "Misfit-energy-increasing dislocations
   in vapor-deposited CoFe/NiFe multilayers," *Phys. Rev. B* 69 (2004) 144113
   (source of the W EAM potential).
+- D. R. Mason, D. Nguyen-Manh, C. S. Becquart, "An empirical potential for simulating vacancy
+  clusters in tungsten," *J. Phys.: Condens. Matter* 29 (2017) 505501 (second force model).
+- S. Chen, Y. Peneliau, D. Bernard, "Comparison of evaluated nuclear data for neutron irradiation damage
+  calculation in fusion spectra," *Fusion Eng. Des.* 171 (2021) 112594.
 - A. Stukowski, "Visualization and analysis of atomistic simulation data with
   OVITO," *Modelling Simul. Mater. Sci. Eng.* 18 (2010) 015012.
 - E. M. Bringa et al., "Are nanoporous materials radiation resistant?"

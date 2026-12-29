@@ -1,0 +1,34 @@
+# Relax the nanocrystalline block, so the edges between grains settle before anything hits them.
+units           metal                            # angstroms, eV, ps
+boundary        p p p                            # the box repeats in every direction
+atom_style      atomic                           # plain atoms
+read_data       data.W                           # grains from scripts/build_three.py
+pair_style      eam/fs                           # force model type
+pair_coeff      * * ../W_MNB_JPCM17.eam.fs W     # Mason, Nguyen-Manh and Becquart 2017 (close-range repulsion already inside)
+neighbor        1.0 bin                          # neighbor list margin
+neigh_modify    every 1 delay 0 check yes        # rebuild the list whenever atoms move enough
+variable        fast index 1                     # 1 = the real thing, bigger = shorter test runs
+variable        n1 equal floor(2500/${fast})     # 5 ps
+variable        n2 equal floor(10000/${fast})    # 20 ps
+min_style       cg                               # undo the worst overlaps first
+minimize        1e-6 1e-6 200 2000               # stop when settled
+velocity        all create 600 7 mom yes rot yes dist gaussian loop geom   # start warm
+timestep        0.002                            # 2 fs
+thermo          500                              # print every 500 steps
+thermo_style    custom step time temp pe press lx    # what to print
+fix             n all npt temp 300 1500 0.1 iso 0 0 1.0    # heat up, with no squeezing from outside
+run             ${n1}                            # 5 ps
+fix             n all npt temp 1500 1500 0.1 iso 0 0 1.0   # hold hot so the grain edges can settle
+run             ${n2}                            # 20 ps
+fix             n all npt temp 1500 900 0.1 iso 0 0 1.0    # cool to 900 K
+run             ${n2}                            # 20 ps
+fix             n all npt temp 900 900 0.1 iso 0 0 1.0     # rest at 900 K
+run             ${n1}                            # 5 ps
+write_data      annealed_900K.data               # the hot hits start from here
+print           "RESULT  annealed at 900 K, box $(lx:%.3f) A, energy per atom $(pe/atoms:%.4f) eV"
+fix             n all npt temp 900 300 0.1 iso 0 0 1.0     # cool to room temperature
+run             ${n2}                            # 20 ps
+fix             n all npt temp 300 300 0.1 iso 0 0 1.0     # rest at room temperature
+run             ${n1}                            # 5 ps
+write_data      annealed_300K.data               # the room temperature hits start from here
+print           "RESULT  annealed at 300 K, box $(lx:%.3f) A, energy per atom $(pe/atoms:%.4f) eV"
