@@ -1,0 +1,57 @@
+# 10 keV hits in tungsten with the Mason 2017 force model. Same steps for solid, grains and pore.
+# Same hits as before (10 keV along [1 3 5], followed for 20 ps), so the new things are the force
+# model, the material and the 900 K runs. data.W, setup.in and points.txt come from scripts/build_three.py.
+variable  Epka   index 10000                     # hit energy in eV
+variable  T0     index 300                       # temperature in K
+variable  tend   index 20.0                      # how long to follow the hit, in ps
+variable  seed   index 12345                     # random seed for the starting speeds
+variable  neq    index 2500                      # warm-up steps before the hit (5 ps)
+variable  side   index p                         # p = the box repeats sideways, f = open space (pore)
+
+units           metal                            # angstroms, eV, ps
+boundary        ${side} ${side} p                # open sides for the pore, repeating for the others
+atom_style      atomic                           # plain atoms, no charges or bonds
+read_data       data.W                           # load the atoms
+
+pair_style      eam/fs                           # force model type
+pair_coeff      * * ../W_MNB_JPCM17.eam.fs W     # Mason 2017. Close-range repulsion is already inside, so no extra zbl
+neighbor        1.0 bin                          # neighbor list margin
+neigh_modify    every 1 delay 0 check yes        # rebuild the list whenever atoms move enough
+
+min_style       cg                               # relax first
+minimize        1e-8 1e-8 300 3000               # stop when settled
+
+include         setup.in                         # groups: border (thermostat), inner, keep, pka1..pkaN
+
+velocity        all create $(2*v_T0) ${seed} mom yes rot yes dist gaussian loop geom   # start warm
+fix             nve all nve                      # move the atoms
+fix             bath border langevin ${T0} ${T0} 0.1 ${seed}   # hold the far atoms at the wall temperature
+timestep        0.002                            # 2 fs
+thermo          500                              # print every 500 steps
+thermo_style    custom step time atoms temp pe press dt      # what to print
+thermo_modify   lost ignore                      # atoms that fly out of the open sides are removed
+run             ${neq}                           # warm up
+
+write_dump      keep custom ref.dump id type x y z modify sort id   # the "before" picture
+
+variable        vmag equal sqrt(2*${Epka}/(183.84*1.0364269e-4))    # speed of a 10 keV tungsten atom
+variable        vx equal v_vmag*1/sqrt(35)       # kick along [1 3 5], same as every other run
+variable        vy equal v_vmag*3/sqrt(35)
+variable        vz equal v_vmag*5/sqrt(35)
+variable        k loop ${npka}                   # go through the hits one by one
+label           kick
+velocity        pka${k} set ${vx} ${vy} ${vz} units box     # the hit
+next            k
+jump            SELF kick
+variable        n0 equal $(atoms)                # atoms before the hit
+
+reset_timestep  0                                # start the clock at the hit
+fix             dt all dt/reset 10 1.0e-5 0.002 0.05 units box   # tiny steps while atoms are fast
+variable        t equal time                     # current time
+fix             stop all halt 50 v_t > ${tend} error continue    # stop at 20 ps
+thermo          200                              # print more often now
+dump            movie inner custom 2000 cascade.dump id type x y z   # frames for a movie
+dump_modify     movie sort id
+run             1000000                          # run until the stop above
+write_dump      keep custom final.dump id type x y z modify sort id   # the "after" picture
+print           "RESULT  finished at t = $(time:%.2f) ps,  T = $(temp:%.0f) K,  hits = ${npka},  atoms knocked out = $(v_n0-atoms:%.0f)"

@@ -1,0 +1,37 @@
+type,temperature_K,run,buried_gaps,crater_atoms_under_top_layer,biggest_buried_group,extra_atoms,atoms_flew_off,spots_turned_by_grain_edge
+nanocrystalline,300,1,45,0,,13,0,0
+nanocrystalline,900,1,45,0,,3,0,214
+nanocrystalline,300,2,26,0,,25,0,0
+nanocrystalline,900,2,29,0,,24,0,0
+nanocrystalline,300,3,38,0,,8,0,0
+nanocrystalline,900,3,14,0,,9,0,1
+nanocrystalline,300,4,41,0,,10,0,0
+nanocrystalline,900,4,20,0,,14,0,0
+nanocrystalline,300,5,19,0,,10,0,26
+nanocrystalline,900,5,28,0,,5,0,134
+nanocrystalline,300,6,18,0,,12,0,0
+nanocrystalline,900,6,44,0,,4,0,125
+20 nm strand,300,1,11,9,1,0,12,
+20 nm strand,900,1,27,7,3,6,15,
+20 nm strand,300,2,68,26,33,3,50,
+20 nm strand,900,2,23,0,1,13,3,
+20 nm strand,300,3,87,41,28,1,59,
+20 nm strand,900,3,9,8,1,8,18,
+20 nm strand,300,4,38,109,1,4,65,
+20 nm strand,900,4,31,311,1,1,113,
+20 nm strand,300,5,33,0,1,23,1,
+20 nm strand,900,5,25,0,2,22,0,
+20 nm strand,300,6,31,0,1,27,0,
+20 nm strand,900,6,32,0,1,26,0,
+solid,300,1,31,0,1,31,0,
+solid,900,1,25,0,1,25,0,
+solid,300,2,22,0,1,22,0,
+solid,900,2,24,0,1,24,0,
+solid,300,3,26,0,1,26,0,
+solid,900,3,21,0,1,21,0,
+solid,300,4,35,0,1,35,0,
+solid,900,4,36,0,2,36,0,
+solid,300,5,24,0,2,24,0,
+solid,900,5,19,0,1,19,0,
+solid,300,6,42,0,3,42,0,
+solid,900,6,23,0,1,23,0,

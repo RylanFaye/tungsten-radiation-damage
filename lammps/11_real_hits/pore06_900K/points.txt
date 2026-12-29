@@ -1,0 +1,2 @@
+# pka_id x y z label   (Angstrom)
+143028 117.675 117.675 162.200 inner

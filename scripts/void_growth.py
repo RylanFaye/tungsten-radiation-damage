@@ -26,7 +26,7 @@ MEASURED = {600: (0.922, 6.8, 3.7e22, 0.61), 900: (0.902, 5.0, 6.7e22, 0.44), 10
 SEED = 0.5e-9                                        # voids start with this radius in meters (about 30 vacancies)
 GRAIN = 1000                                         # grain size of solid tungsten in nanometers (same as the KMC)
 STRANDS = [10, 20, 50, 100]                          # strand thickness in nanometers
-MD_STRAND, MD_BULK = 76, 9                           # vacancies left per cascade in your MD: 10 nm strand vs bulk
+MD_STRAND, MD_BULK = 21.0, 10.6                      # vacancies left per cascade in your MD (Mason model): 10 nm strand vs bulk
 YEAR_DOSE = 4.7                                      # dpa in one year in your tokamak model
 
 

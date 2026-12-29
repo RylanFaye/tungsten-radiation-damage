@@ -1,0 +1,2 @@
+# pka_id x y z label   (Angstrom)
+118580 107.739 88.726 161.609 middle

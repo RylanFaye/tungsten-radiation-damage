@@ -1,0 +1,2 @@
+# pka_id x y z label   (Angstrom)
+104361 101.402 99.817 99.817 siteA

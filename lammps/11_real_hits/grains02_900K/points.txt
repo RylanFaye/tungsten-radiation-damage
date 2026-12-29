@@ -1,0 +1,2 @@
+# pka_id x y z label   (Angstrom)
+1207632 5.917 186.925 103.268 grains

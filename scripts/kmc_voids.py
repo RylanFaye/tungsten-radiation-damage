@@ -33,7 +33,7 @@ M = 252                                              # grid points along the box
 H = 0.3165 / 2                                       # grid step in nm (half the tungsten lattice), so the box is 40 nm wide
 START = 0.5                                          # starter void radius in nm
 GRAIN = 1000                                         # grain size in nm
-EXTRA = 76 / 9                                       # MD: vacancies left per cascade in a 10 nm strand vs solid
+EXTRA = 21.0 / 10.6                                  # MD (Mason model): vacancies left per cascade in a 10 nm strand vs solid
 BOXES = 8                                            # boxes per case, each with voids in different places
 
 

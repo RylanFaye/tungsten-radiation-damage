@@ -1,0 +1,2 @@
+# pka_id x y z label   (Angstrom)
+155416 100.183 100.183 100.183 siteB
