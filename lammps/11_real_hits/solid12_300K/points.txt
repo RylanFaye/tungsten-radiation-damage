@@ -1,0 +1,2 @@
+# pka_id x y z label   (Angstrom)
+239388 117.246 101.402 85.558 solid

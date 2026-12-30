@@ -21,7 +21,7 @@ Usage
   python scripts/kmc_mason.py --hit-temps 900              # only use the hits made at 900 K
   python scripts/kmc_mason.py --buried-only                # leave out gaps that are part of an open dent in the surface
   python scripts/kmc_mason.py --hop-energy 1.85            # make gaps harder to move (measurements range from about 1.7 to 1.85 eV)
-  python scripts/kmc_mason.py --hits data/real_hits.json --energy 40 --systems solid straight20 --buried-only --out data/kmc_real_hits.csv  # 40 keV hits
+  python scripts/kmc_mason.py --hits data/real_hits.json --energy 40 --systems solid straight20 --buried-only --even-temps --out data/kmc_real_hits.csv  # 40 keV hits
   python scripts/kmc_mason.py --escape 30                  # let loose atoms travel 30 nm before they count as gone (this one matters a lot when cold)
 """
 import argparse                                      # reads the options you type
@@ -31,6 +31,7 @@ import itertools                                     # makes all the combination
 import json                                          # reads the hits
 import tempfile                                      # place for a temporary copy of the C code
 import time                                          # timing
+from collections import Counter                      # counts the hits
 from concurrent.futures import ThreadPoolExecutor, as_completed  # runs several jobs at once
 from pathlib import Path                             # file paths
 
@@ -187,6 +188,7 @@ def main():
     ap.add_argument("--rates", nargs="*", type=float, default=[1e-3], help="dpa per second (ion beam 1e-3, reactor 1e-7)")
     ap.add_argument("--dose", type=float, default=0.1, help="dpa")
     ap.add_argument("--hit-temps", nargs="*", type=int, default=[300, 900], help="use hits made at these temperatures")
+    ap.add_argument("--even-temps", action="store_true", help="use hits from each temperature equally often, even if one has more hits")
     ap.add_argument("--buried-only", action="store_true", help="leave out gaps that are part of an open dent")
     ap.add_argument("--hop-energy", type=float, default=1.7, help="energy for a gap to hop to the next spot, eV")
     ap.add_argument("--escape", type=float, default=15.0, help="how far a loose atom goes before it counts as gone, nm")
@@ -201,6 +203,11 @@ def main():
     lib = compile_c(a.hop_energy, a.escape, a.energy)          # turn the C code into something Python can call
     hits = [h for h in json.load(open(a.hits)) if h["T"] in a.hit_temps]  # the hits to use
     print(f"{len(hits)} hits loaded")
+    if a.even_temps:                                 # repeat the hits of the smaller group so cold and hot ones count the same
+        n = Counter((h["type"], h["T"]) for h in hits)  # hits per kind and temperature
+        most = {kind: max(v for (k, _), v in n.items() if k == kind) for kind, _ in n}  # the bigger group of each kind
+        hits = [h for h in hits for _ in range(round(most[h["type"]] / n[h["type"], h["T"]]))]
+        print("after evening out:", dict(Counter((h["type"], h["T"]) for h in hits)))
     systems = {n: build(n, hits, a.buried_only, a.energy) for n in a.systems}
     todo = [(r, T, eb, n, s) for r in sorted(a.rates, reverse=True) for s in a.seeds
             for eb in sorted(a.eb) for T in sorted(a.temps) for n in a.systems]  # quick ones first
