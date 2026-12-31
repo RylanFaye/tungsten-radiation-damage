@@ -21,10 +21,10 @@ for i, kind in enumerate(kinds):                                 # one group per
         y = np.array([int(r["buried_gaps"]) for r in hits])      # missing atoms per hit
         shift = []                                               # how far each dot moves sideways
         for k, b in enumerate(y):                                # put each dot in the first free spot next to the others
-            taken = [shift[j] for j in range(k) if abs(y[j] - b) < 5.5]  # spots used by dots at about the same height
-            shift.append(next(s for s in (0, -0.055, 0.055, -0.11, 0.11, -0.165, 0.165) if s not in taken))
+            taken = [shift[j] for j in range(k) if abs(y[j] - b) < 9]  # spots used by dots at about the same height
+            shift.append(next(s for s in (0, -0.045, 0.045, -0.09, 0.09, -0.135, 0.135, -0.18, 0.18, -0.02) if s not in taken))
         x = i + side + np.array(shift)
-        ax.scatter(x, y, s=42, color=color, marker=mark, alpha=0.85, linewidths=0, zorder=3)  # one mark per hit
+        ax.scatter(x, y, s=34, color=color, marker=mark, alpha=0.85, linewidths=0, zorder=3)  # one mark per hit
         ax.plot([i + side - 0.18, i + side + 0.18], [y.mean()] * 2, color="black", lw=2, zorder=4)  # black line = average
         for r, a, b in zip(hits, x, y):                          # ring the hits that also blew a big crater
             if int(r["crater_atoms_under_top_layer"]) >= 50:     # missing atoms joined to a hole in the surface
@@ -37,11 +37,11 @@ ax.set_xticks(range(3), ["Solid", "20 nm strand", "Nanocrystalline,\n20 nm grain
 ax.set_xlim(-0.55, 2.55)
 ax.set_ylim(0, 1.08 * max(int(r["buried_gaps"]) for r in rows))  # leave a little room on top
 ax.set_ylabel("Atoms missing inside, per 40 keV hit")
-n = sum(r["type"] == "20 nm strand" and r["temperature_K"] == "300" for r in rows)  # cold strand hits so far
-ax.set_title(f"Atoms left missing by each 40 keV hit ({len(rows)} hits, {n} of them in cold strands)", loc="left", fontsize=11)
+n = sum(r["type"] == "20 nm strand" for r in rows)               # strand hits so far
+ax.set_title(f"Atoms left missing by each 40 keV hit ({len(rows)} hits, {n} of them in strands)", loc="left", fontsize=11)
 ax.spines[["top", "right"]].set_visible(False)                   # cleaner frame
 ax.grid(axis="y", color="#e6e6e6", lw=0.8)                       # light guide lines
 ax.set_axisbelow(True)
-ax.legend(loc="upper right", fontsize=9, frameon=True, facecolor="white", edgecolor="none", framealpha=1)
+ax.legend(loc="upper left", fontsize=9, frameon=True, facecolor="white", edgecolor="none", framealpha=1)
 fig.savefig("figures/real_hits.png", dpi=200, bbox_inches="tight", facecolor="white")
 print("saved figures/real_hits.png")

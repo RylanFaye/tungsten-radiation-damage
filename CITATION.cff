@@ -26,6 +26,7 @@ abstract: >-
   more damage than solid and above which it retains less. For 20 nm strands at
   an ion-beam damage rate the crossover is about 720 K if vacancies move alone
   and about 850 K if they cluster. At a reactor's slower rate it drops to about
-  530 K and 625 K. Version 2 replaces the force model with Mason et al. (2017)
+  530 K and 625 K. With 40 keV cascades the clustering crossover rises to about
+  890 K at the ion-beam rate. Version 2 replaces the force model with Mason et al. (2017)
   and corrects a mistake in how cascades were placed. These are model results
   and have not been tested against an experiment on nanoporous tungsten.

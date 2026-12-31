@@ -20,11 +20,12 @@ for fusion reactors, in three parts:
 **Main result:** at an ion beam's pace, nanoporous W is worse than bulk when it's cold and better when it's hot.
 
 - **Right after a hit (MD),** the middle of a 10 nm ligament keeps about 2x more vacancies than bulk (21 vs 11 per 10 keV cascade).
-- **Harder hits (40 keV)** leave about the same number of vacancies inside a 20 nm strand as inside bulk at 900 K (25 and 25). At 300 K a typical
-  strand hit is close to bulk too (middle values 32 and 27), but a few are much worse, up to 152. They pull the strand average up to 42, against
-  28 for bulk. One strand hit in six also blew a big crater.
-- **Many 40 keV hits in a row (KMC)** give the same switch as 10 keV hits if vacancies move alone (711 K). If they cluster it is 838 K, but
-  that depends on which hits I use: 759 K with only the hits made at 900 K and 881 K with only the ones made at 300 K.
+- **Harder hits (40 keV)** make 20 nm strands a gamble, hot or cold. A typical strand hit is close to bulk (middle values 31 and 26 vacancies), but
+  a few are much worse, up to 282. They pull the strand average up to 45, against 27 for bulk. 11 of 60 strand hits left a big clump, and
+  one in six blew a big crater.
+- **Many 40 keV hits in a row (KMC)** move the switch up a little if vacancies move alone (722 K, 708 K with 10 keV hits) and more if they cluster (893 K, up from 810 K).
+  At an ion beam's pace, clumps from the worst hits last even in hot strands: at 900 K strands hold about as much as bulk (3,170 vs 3,540 per million).
+  At a reactor's pace the clumps have time to fall apart, and strands are nearly empty by 750 K.
 - **Cold, the gap grows with every hit (KMC).** In bulk W, 85% of the vacancies get filled back in by loose atoms. In 10 nm ligaments
   only 13% do, because most of the loose atoms have already left through the surface. At 600 K and 0.1 dpa the ligaments
   hold about 6.5x more vacancies than bulk. The size of that gap depends a lot on one setting (3x to 43x, see
@@ -55,7 +56,8 @@ University of Tennessee, Knoxville).
 ```
 data/        raw SRIM output per run (+ derived.csv), md_defect_counts.csv, md_multi_cascades.csv, kmc_results.csv,
              mason_hits.json (every Mason hit as a list of missing and extra atoms), kmc_mason.csv, kmc_mason_checks.csv,
-             real_hits.csv (the 40 keV hits), real_hits.json (the same hits atom by atom), kmc_real_hits.csv, kmc_real_hits_checks.csv, kmc_straight_10keV.csv
+             real_hits.csv (the 40 keV hits), real_hits.json (the same hits atom by atom), kmc_real_hits.csv, kmc_real_hits_checks.csv,
+             kmc_real_hits_reactor_speed.csv, kmc_straight_10keV.csv
 scripts/     srim_to_dpa.py    - one SRIM run -> NRT dpa and ion concentration vs. depth
              combine_runs.py   - He + W runs at separate fluences -> dpa, He, He/dpa
              count_defects.py  - Wigner-Seitz defect counts for every single-cascade LAMMPS run (OVITO)
@@ -88,7 +90,7 @@ lammps/      01_perfect   - perfect-crystal check (in.perfect)
              08_sponge    - random nanoporous sponge, ~10 nm ligaments, four 10 keV cascades
              09_near_surface - 12 random hits in a 20 nm strand, Zhou model
              10_compare   - solid, 20 nm strand and nanocrystalline, 24 hits each, Mason model
-             11_real_hits - 66 hits at 40 keV: 36 in 20 nm strands, 18 in solid, 12 in nanocrystalline, Mason model
+             11_real_hits - 90 hits at 40 keV: 60 in 20 nm strands, 18 in solid, 12 in nanocrystalline, Mason model
              12_mason_rerun - 10 nm strands (16 hits) and the random sponge, Mason model
              run_compare.sh, run_near_surface.sh - run those two batches
              run_mason_rerun.sh, run_real_hits.sh, run_more_cold.sh, run_more_hot.sh - 10 nm strands and sponge again, and 40 keV hits (Mason model)
@@ -123,6 +125,7 @@ caffeinate -i bash lammps/run_more_hot.sh   # 24 more strand hits at 900 K (~6 t
 python scripts/kmc.py               # KMC on every MD run (~10 min)
 python scripts/kmc_mason.py         # damage build-up at ion-beam speed (~50 min on 2 cores). Needs scripts/kmc_fast.c and a C compiler
 python scripts/kmc_mason.py --hits data/real_hits.json --energy 40 --systems solid straight20 --buried-only --even-temps --seeds 1 2 3 4 --temps 600 700 750 800 850 900 950 1000 --out data/kmc_real_hits.csv   # 40 keV hits (~13 min on 4 cores)
+python scripts/kmc_mason.py --hits data/real_hits.json --energy 40 --systems straight20 --buried-only --even-temps --rates 1e-7 --eb 0.3 --seeds 1 --temps 550 600 650 700 750 800 900 --out data/reactor_speed.csv   # same at a reactor's pace
 python scripts/kmc_mason.py --systems straight20 --buried-only --seeds 1 2 --temps 600 700 750 800 850 900 950 1000 --out data/kmc_straight_10keV.csv   # 10 keV hits, same strand
 python scripts/plot_real_kmc.py
 python scripts/kmc_voids.py         # reactor speed, starting with voids (~20 min on 2 cores)
@@ -396,32 +399,35 @@ with basic collision physics (`recoil_energies.py`) puts half of the damage in h
 ![Reactor hit energies](figures/reactor_hit_energies.png)
 
 So I ran 36 hits at 40 keV, 6 for each material and temperature (`run_real_hits.sh`). The cold strands varied so much that I ran 30 more at 300 K:
-24 in strands and 6 in solid (`run_more_cold.sh`). `count_real_hits.py` counts all 66.
+24 in strands and 6 in solid (`run_more_cold.sh`). Then I ran 24 more strand hits at 900 K (`run_more_hot.sh`), because a reactor wall is hot. `count_real_hits.py` counts all 90.
 
 ![40 keV hits](figures/real_hits.png)
 
 | Missing atoms inside, average per 40 keV hit | 300 K | 900 K |
 |---|---|---|
 | Solid | 28.0 (18 to 42, 12 hits) | 24.7 (19 to 36, 6 hits) |
-| 20 nm strand | 42.1 (7 to 152, 30 hits) | 24.5 (9 to 32, 6 hits) |
+| 20 nm strand | 42.1 (7 to 152, 30 hits) | 48.8 (3 to 282, 30 hits) |
 | Nanocrystalline, 20 nm grains | 31.2 (18 to 45, 6 hits) | 30.0 (14 to 45, 6 hits) |
 
-**Hot, all three are about the same.** The solid averages (25 and 28) also match the 24 to 30 that the arc-dpa rule for tungsten
+The solid averages (25 and 28) match the 24 to 30 that the arc-dpa rule for tungsten
 ([Nordlund et al. 2018](https://doi.org/10.1038/s41467-018-03415-5)) gives at this energy.
 
-**Cold strands are a gamble.** The first 6 strand hits averaged 45, and the 24 new ones averaged 42, so the higher average was not a fluke of the first batch.
-But it comes from a few bad hits. The middle strand hit left 32 missing atoms and the middle solid hit left 27, which is too close to call (Mann-Whitney
-test, p = 0.58). 11 of the 30 strand hits left more than the worst solid hit, and 7 left less than the best one. So the spread is clearly bigger in
-strands (p = 0.01), and the average is probably higher (42 vs 28, 95% range of the gap 3 to 27, Welch t-test, p = 0.03).
+**Strands are a gamble, hot or cold.** A typical strand hit is close to solid: the middle hit left 31 missing atoms in strands and 26 in solid, which is too close to call
+(300 and 900 K together, 60 strand and 18 solid hits, Mann-Whitney test, p = 0.36). But 20 of the 60 strand hits left more than the worst solid hit (42), and 15 left less than the best one (18).
+The bad ones pull the strand average up to 45, against 27 for solid (95% range of the gap 7 to 32, Welch t-test, p = 0.006). Heat makes no clear difference to a
+single hit (42 cold, 49 hot, p = 0.60).
 
-**The worst strand hits leave clumps.** 6 of the 30 left a clump of 10 or more touching missing atoms, and the biggest had 96. In the 12 solid hits the biggest clump was 3.
-Six out of 30 against none out of 12 could still be chance.
+**The worst strand hits leave clumps.** 11 of the 60 left a clump of 10 or more touching missing atoms: 6 of 30 cold and 5 of 30 hot. The biggest three had 148, 146 (both hot) and 96.
+In 18 solid hits the biggest clump was 3. Eleven out of 60 against none out of 18 is suggestive but not proof (Fisher test, p = 0.06).
 
-**Loose atoms get out of a strand.** In solid W every missing atom still has its loose atom somewhere inside, so they can find each other again (28 and 28).
-In a strand only about 7 loose atoms are left inside for 42 missing ones. The rest end up on the surface or fly off.
+I checked the biggest hits atom by atom. The 299 missing atoms from the worst one (282 of them inside) are all accounted for: 222 ended up on the strand's surface, 31 flew off and 45 are loose atoms still inside,
+which leaves 1. The two biggest clumps are flat, and the crystal has already started to close over them.
 
-**Some strand hits blow a crater.** Here a crater means missing atoms joined to a hole in the surface. 5 of the 30 cold hits left a crater of 50 or more missing atoms
-(the biggest was 170), and one of the 6 hot hits left 311. That one threw 113 atoms off the strand. Solid and nanocrystalline W have no open surface, so they can't do that. The
+**Loose atoms get out of a strand.** In solid W every missing atom still has its loose atom somewhere inside, so they can find each other again.
+In a strand only 7 (cold) to 12 (hot) loose atoms are left inside for every 42 to 49 missing ones. The rest end up on the surface or fly off.
+
+**Some strand hits blow a crater.** Here a crater means missing atoms joined to a hole in the surface. 10 of the 60 strand hits left a crater of 50 or more missing atoms, 5 cold and 5 hot.
+The biggest was 608, and 112 atoms flew off the strand in that hit. Solid and nanocrystalline W have no open surface, so they can't do that. The
 missing atoms in the table leave craters out.
 
 Two counting details: missing atoms on the outermost layer of a strand aren't counted, and in nanocrystalline W I left out spots where a grain edge had moved,
@@ -551,7 +557,7 @@ loops first.
 
 ### Harder hits in the KMC
 
-Does the answer change when every hit is 40 keV? I ran the same KMC with the 54 solid and strand hits from
+Does the answer change when every hit is 40 keV? I ran the same KMC with the 78 solid and strand hits from
 [Harder hits: 40 keV](#harder-hits-40-kev). They are almost as wide as a 20 nm strand, so each one lands at the same depth the MD put it. I also reran the
 10 keV hits in the same straight strand, so only the hits differ. Open craters are left out in both.
 
@@ -559,30 +565,41 @@ Does the answer change when every hit is 40 keV? I ran the same KMC with the 54 
 
 | | 10 keV hits | 40 keV hits |
 |---|---|---|
-| Strand vs bulk at 600 K, moving alone | 4.3x more | 4.6x more |
-| Strand vs bulk at 600 K, clustering | 4.3x more | 4.3x more |
-| Switch, moving alone | 708 K | 711 K |
-| Switch, clustering | 810 K | 838 K |
-| Strand vs bulk at 900 K, clustering | 95x less | 3.1x less |
-| Strand vs bulk at 1000 K, clustering | about 300x less | 14x less |
+| Strand vs bulk at 600 K, moving alone | 4.3x more | 6.6x more |
+| Strand vs bulk at 600 K, clustering | 4.3x more | 6.5x more |
+| Switch, moving alone | 708 K | 722 K |
+| Switch, clustering | 810 K | 893 K |
+| Strand vs bulk at 900 K, clustering | 95x less | 1.1x less |
+| Strand vs bulk at 1000 K, clustering | about 300x less | 4.4x less |
 
-**If vacancies move alone, harder hits change almost nothing.** The switch stays between 693 and 719 K whichever hits I use.
+**If vacancies move alone, the switch barely moves.** It stays between 718 and 724 K whichever hits I use.
 
-**If vacancies cluster, it depends on which hits I use.** The table above uses hits made at 300 K and at 900 K equally often (`--even-temps`). Using only one
-kind gives very different answers (2 repeats each, `data/kmc_real_hits_checks.csv`):
+**If vacancies cluster, big hits leave clumps that last.** A strand at 900 K still holds 3,170 per million after 40 keV hits and only 58 after 10 keV hits.
+So at an ion beam's pace, the 10 keV runs made hot strands look much cleaner than they should.
+
+**It doesn't matter much if the hits were made cold or hot.** The table uses both equally often (`--even-temps`). Here is each kind alone (4 repeats, `data/kmc_real_hits_checks.csv`):
 
 | 40 keV hits used, clustering | Strand vs bulk at 600 K | Switch | Left in a strand at 900 K | Left in bulk at 900 K |
 |---|---|---|---|---|
-| Only the 30 strand hits made at 300 K | 6.1x more | 881 K | 2,779 per million | 3,680 per million |
-| Both equally | 4.3x more | 838 K | 1,130 | 3,540 |
-| Only the 6 strand hits made at 900 K | 2.8x more | 759 K | 1 | 3,483 |
+| Only the hits made at 300 K | 6.0x more | 879 K | 2,840 per million | 3,690 per million |
+| Both equally | 6.5x more | 893 K | 3,170 | 3,540 |
+| Only the hits made at 900 K | 7.1x more | 912 K | 4,760 | 3,480 |
 
-6 of the 30 cold strand hits left a big clump, and in the KMC those clumps last even at 900 K. None of the 6 hot hits left a clump bigger than 3. A hot wall should
-get hot hits, so its strands could be much cleaner than the first table says. But 6 hits are too few to rule out a rare big clump, so 24 more
-hot ones are next (`run_more_hot.sh`).
+Two of the 30 hot strand hits supply about a third of all the missing atoms from the hot ones, so the hot row leans on just those two.
 
-Limits: 36 strand hits and 18 bulk hits, with 4 repeats. The repeats vary a lot in hot strands (900 to 1,365 per million at 900 K, 27 to 79 at 1000 K).
-Strand boxes are 41 nm long, and hits above 40 keV are still missing.
+**A reactor is about 10,000 times slower, and that helps.** At 10⁻⁷ dpa/s the box is hit about every 40 minutes, so a clump in a hot strand can fall apart before the next hit
+(clustering, 1 repeat, `data/kmc_real_hits_reactor_speed.csv`):
+
+| 10⁻⁷ dpa/s | 600 K | 650 K | 700 K | 750 K | 800 K |
+|---|---|---|---|---|---|
+| 20 nm strand | 13,600 | 3,730 | 124 | 15 | 0 |
+| Bulk | 5,220 | 2,170 | 332 | not run | not run |
+
+That puts the switch near 670 K, compared with about 620 K for 10 keV hits. Bulk also empties out when hot here, which is wrong (see the next section), so only the strand row
+says much above 700 K.
+
+Limits: 60 strand hits and 18 bulk hits, with only 6 bulk hits at 900 K. The KMC treats a clump as loose vacancies that let go one at a time. The two biggest clumps in MD were flat and had started to
+close up, and a closed-up clump could last much longer or slide out to the surface. Strand boxes are 41 nm long, and hits above 40 keV are still missing.
 
 ## Reactor speed: starting with real voids
 
@@ -684,7 +701,7 @@ this up or slow it down and are not included.
 It depends on temperature and on how fast the damage comes. At an ion beam's pace, below ~700 K, no: loose atoms escape through the surface and
 the vacancies stay. Above the switch, possibly yes: vacancies reach the nearby surfaces and the network ends up cleaner than bulk, whose nearest
 sinks (grain boundaries) are ~1 µm away. The switch is at ~700 K if vacancies move alone and ~830 K if they cluster, up to ~890 K if
-vacancies hop more slowly than assumed. At a reactor's pace it comes sooner (~520 to 620 K).
+vacancies hop more slowly than assumed or the hits are harder (40 keV). At a reactor's pace it comes sooner (~520 to 620 K).
 Fusion first walls run at roughly 800-1300 K, so most of that range is above the
 switch either way. The ligaments also have to survive the cascades. Fusion
 neutrons (14.1 MeV) can give a W atom at most ~2% of their energy, so recoils reach
@@ -725,7 +742,7 @@ dense W.
   damage; a no-kick control run is needed to measure this background.
 - The 10 keV strut runs ended slightly warm (~350 K).
 - One pore size and one PKA position for the pore runs.
-- The biggest hits in MD are 40 keV, with 6 to 30 per material and temperature. Fusion neutrons make W recoils up to ~300 keV, and SRIM
+- The biggest hits in MD are 40 keV, with 6 to 30 per material and temperature. The hot solid case has only 6. Fusion neutrons make W recoils up to ~300 keV, and SRIM
   shows most of those can span a full 20 nm ligament (664 of 1,000); that case has not been run in MD. The main KMC runs use the 10 keV hits.
 - The near-match to NRT depends on E_d = 90 eV, which is not exactly this potential's
   own displacement threshold.
@@ -748,8 +765,8 @@ Things earlier versions of this README got wrong (including the archived v1.0.0)
   data the [tokamak model](https://github.com/RylanFaye/tokamak-neutron-damage) gives 4.7, so the 1-year void
   numbers went up.
 - **Surface hits that strand 60 to 90 vacancies in 20 nm strands.** Mostly an effect of the Zhou force model.
-- **"Big hits leave clumps that last in hot strands."** That came from 40 keV hits made at 300 K. With only the hits made at 900 K the strands end up
-  almost empty, but there are only 6 of those so far.
+- **"Hot strands end up almost empty after 40 keV hits."** That was based on only 6 hits made at 900 K, and none of them left a big clump. With 30 hits, 5 did,
+  and at an ion beam's pace hot strands keep those clumps.
 
 ## Next steps
 
@@ -759,7 +776,7 @@ Things earlier versions of this README got wrong (including the archived v1.0.0)
 - Work out how voids get started in W (helium, impurities), instead of putting them in by hand
 - Thicker random sponges (~20 nm ligaments), which need a much larger box
 - Hits above 59 keV, where about half of the damage in a fusion wall comes from
-- More hot 40 keV strand hits, since there are only 6
+- Follow the two biggest clumps for longer: do they close up, slide out to the surface, or stay?
 - Find out how far a loose atom really travels in W with this much damage. It decides how much worse cold strands are
 
 ## References

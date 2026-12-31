@@ -1,0 +1,2 @@
+# pka_id x y z label   (Angstrom)
+402227 46.116 109.724 160.610 outer
